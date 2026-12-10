@@ -10,7 +10,7 @@ import numpy as np
 import torch
 import fnet
 
-BS, LR, SMTH, VAL_EVERY, SEED = 16, 1e-4, 0.01, 1000, 0
+BS, LR, SMTH, VAL_EVERY, N_VAL, SEED = 16, 1e-4, 0.01, 1000, 1000, 0
 
 p = argparse.ArgumentParser()
 p.add_argument("--dataset", choices=["brain", "mnist"], required=True)
@@ -31,10 +31,31 @@ imgs, segs, pairs, _ = fnet.load(a.dataset, "train")
 movers = np.unique(pairs[:, 0])
 val_imgs = rng.choice(movers, max(1, len(movers) // 10), replace=False)
 in_val = np.isin(pairs, val_imgs)
-tr_pairs, va_pairs = pairs[~in_val.any(1)], pairs[in_val[:, 0]]
-va_pairs = va_pairs[np.random.RandomState(123).permutation(len(va_pairs))[:200]]
-pool = np.unique(tr_pairs)
-print(f"{a.dataset}: {len(tr_pairs)} train pairs, {len(va_pairs)} val pairs, image size {imgs.shape[-2:]}, device {dev}")
+tr_pairs = pairs[~in_val.any(1)]
+seen = set()
+
+
+def distinct(ids):
+    """Keep the first copy of each image not seen before (the brain file repeats its 3 templates)."""
+    keep = []
+    for i in ids:
+        key = imgs[i].tobytes()
+        if key not in seen:
+            seen.add(key)
+            keep.append(i)
+    return np.array(keep)
+
+
+if a.dataset == "brain":  # random pairs of distinct images; validation fixed images are unseen, like the test template
+    pool = distinct(np.unique(tr_pairs))
+    val_imgs = distinct(val_imgs)
+    va_pairs = np.array([(i, j) for i in val_imgs for j in val_imgs if i != j])
+    print(f"brain: {len(pool)} distinct train images, {len(val_imgs)} val images", end=", ")
+else:
+    va_pairs = pairs[in_val[:, 0]]
+    print(f"mnist: {len(tr_pairs)} train pairs", end=", ")
+va_pairs = va_pairs[np.random.RandomState(123).permutation(len(va_pairs))[:N_VAL]]
+print(f"{len(va_pairs)} val pairs, image size {imgs.shape[-2:]}, device {dev}")
 
 X = torch.from_numpy(imgs).to(dev)
 H, W = imgs.shape[-2:]
@@ -61,11 +82,15 @@ def validate():
 
 best, t0 = float("inf"), time.time()
 for step in range(1, a.iters + 1):
-    pr = pool[rng.randint(len(pool), size=(BS, 2))] if a.dataset == "brain" else tr_pairs[rng.randint(len(tr_pairs), size=BS)]
+    if a.dataset == "brain":
+        i = rng.randint(len(pool), size=BS)
+        pr = pool[np.stack([i, (i + rng.randint(1, len(pool), size=BS)) % len(pool)], 1)]  # never self-paired
+    else:
+        pr = tr_pairs[rng.randint(len(tr_pairs), size=BS)]
     mov, fix = X[pr[:, 0]], X[pr[:, 1]]
-    flow = model(mov, fix)
+    flow, v = model(mov, fix, return_v=True)
     sim = torch.mean((fix - fnet.warp(mov, flow)) ** 2)
-    smo = fnet.smoothloss(flow)
+    smo = fnet.smoothloss(v)
     loss = sim + SMTH * smo
     opt.zero_grad()
     loss.backward()

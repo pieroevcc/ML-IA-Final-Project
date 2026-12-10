@@ -82,9 +82,8 @@ lines = [f"{title} | {fnet.variant_name(ck['args'])} | {len(rows)} pairs | masks
          row.format("After registration", ms("dice", 3), ms("hd", 2), ms("hd95", 2), ms("neg_jac_pct", 3),
                     f"{gpu_s:.4f}", f"{cpu_s:.4f}")]
 if len(labels) > 1:
-    label_names = {1: "Cortex", 2: "Subcortical GM", 3: "White matter", 4: "Ventricles"}
     lab_row = "{:<21}" + "{:<16}" * len(labels)
-    lines += ["", lab_row.format("Dice per structure", *[label_names.get(lab, f"label {lab}") for lab in labels]),
+    lines += ["", lab_row.format("Dice per label", *[f"label {lab}" for lab in labels]),
               lab_row.format("Before registration", *[ms(f"dice_before_label{lab}", 3) for lab in labels]),
               lab_row.format("After registration", *[ms(f"dice_label{lab}", 3) for lab in labels])]
 text = "\n".join(lines) + "\n\n"

@@ -6,7 +6,7 @@ Changes vs. the original repo code (Models.py):
   * the 4-step cascade is a loop; the math is identical (warp -> band-limit -> net -> pad spectrum -> compose)
 
 Variants (paper naming): n_cascade=1 -> Fourier-Net+, n_cascade=K -> KxFourier-Net+,
-diff=True -> Diff-*: each net's output is a stationary velocity, exponentiated by 7 scaling-and-squaring steps.
+diff=True -> Diff-*: the composed output is a stationary velocity, exponentiated once by 7 scaling-and-squaring steps.
 """
 import copy
 import glob
@@ -87,15 +87,16 @@ class FourierNetPlus(nn.Module):
         f = F.pad(torch.fft.fftshift(torch.fft.fft2(d), dim=(-2, -1)), (pw, pw, ph, ph))
         return torch.fft.ifft2(torch.fft.ifftshift(f, dim=(-2, -1))).real
 
-    def forward(self, x, y):
-        y_low, flow = self.low(y), None
+    def forward(self, x, y, return_v=False):
+        """Composes the cascades' fields into v. Diff integrates v once, after the last cascade (paper Sec. 3.3).
+        return_v=True also returns v, the pre-integration field the smoothness loss is computed on."""
+        y_low, v = self.low(y), None
         for net in self.nets:
-            xi = x if flow is None else warp(x, flow)
+            xi = x if v is None else warp(x, v)
             d = self.up(net(self.low(xi), y_low))
-            if self.diff:
-                d = expv(d)
-            flow = d if flow is None else warp(flow, d) + d
-        return flow
+            v = d if v is None else warp(v, d) + d
+        flow = expv(v) if self.diff else v
+        return (flow, v) if return_v else flow
 
 
 def _time(model, H, W, reps):
@@ -261,7 +262,8 @@ if __name__ == "__main__":
     fold = np.zeros((2, 20, 20)); fold[0] = -np.linspace(-1, 1, 20)[:, None] * 2
     assert (jacobian_det(fold) < 0).all()
     m1, m4d = FourierNetPlus(64, 64, n_cascade=1), FourierNetPlus(64, 64, n_cascade=4, diff=True)
-    assert m4d(x[:, :, :64, :64], x[:, :, :64, :64]).shape == (3, 2, 64, 64)
+    f, v = m4d(x[:, :, :64, :64], x[:, :, :64, :64], return_v=True)
+    assert f.shape == (3, 2, 64, 64) and torch.allclose(f, expv(v))  # Diff-4x integrates once, after the last cascade
     assert n_params(m4d) == 4 * n_params(m1)
     assert torch.allclose(expv(torch.zeros(1, 2, 64, 64)), torch.zeros(1, 2, 64, 64))
     torch.manual_seed(0)
