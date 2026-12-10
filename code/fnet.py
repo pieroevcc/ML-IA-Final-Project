@@ -31,22 +31,19 @@ def _up(cin, cout):
 
 
 class Net_1_4(nn.Module):
-    """Same layers as the repo's Net_1_4: input (H/2,W/2) band-limited pair -> (H/4,W/4) displacement.
-    n_up = number of upsampling stages after the 3 stride-2 convs: 2 (repo) -> output = input/2;
-    1 -> input/4; 3 -> same size as input. n_up=2 keeps the repo's layers and checkpoint keys."""
+    """Same layers as the repo's Net_1_4: input (H/2,W/2) band-limited pair -> (H/4,W/4) displacement."""
 
-    def __init__(self, c=8, n_up=2):
+    def __init__(self, c=8):
         super().__init__()
         self.enc = nn.Sequential(
             _conv(2, c), _conv(c, c),
             _conv(c, 2 * c, 2), _conv(2 * c, 2 * c),
             _conv(2 * c, 4 * c, 2), _conv(4 * c, 4 * c),
             _conv(4 * c, 8 * c, 2), _conv(8 * c, 4 * c))
-        dec = [_up(4 * c, 4 * c), _conv(4 * c, 4 * c), _conv(4 * c, 2 * c)]
-        dec += [_up(2 * c, 2 * c)] if n_up >= 2 else []
-        dec += [_conv(2 * c, c)]
-        dec += [_up(c, c), _conv(c, c)] if n_up == 3 else []  # ponytail: extra stage only for the ablation
-        self.dec = nn.Sequential(*dec, nn.Conv2d(c, 2, 3, 1, 1, bias=False))
+        self.dec = nn.Sequential(
+            _up(4 * c, 4 * c), _conv(4 * c, 4 * c), _conv(4 * c, 2 * c),
+            _up(2 * c, 2 * c), _conv(2 * c, c),
+            nn.Conv2d(c, 2, 3, 1, 1, bias=False))
 
     def forward(self, x, y):
         return self.dec(self.enc(torch.cat([x, y], 1)))
@@ -70,42 +67,34 @@ def expv(v, steps=7):
 
 
 class FourierNetPlus(nn.Module):
-    def __init__(self, H, W, start_channel=8, n_cascade=4, diff=False, in_frac=0.5, out_frac=0.25):
-        """in_frac / out_frac: band kept for the input images / predicted field (paper: 1/2 and 1/4)."""
+    def __init__(self, H, W, start_channel=16, n_cascade=4, diff=False):
+        """Paper's 2D band sizes: input images keep H/2 x W/2, the predicted field is H/4 x W/4."""
         super().__init__()
-        self.H, self.W, self.diff, self.in_frac, self.out_frac = H, W, diff, in_frac, out_frac
-        bh, bw, oh, ow = round(H * in_frac), round(W * in_frac), round(H * out_frac), round(W * out_frac)
-        assert bh % 8 == 0 and bw % 8 == 0, f"input band {bh}x{bw} must be divisible by 8 (pad the images)"
-        assert (H - oh) % 2 == 0 and (W - ow) % 2 == 0, "output band must pad evenly"
-        n_up = 3 + round(np.log2(out_frac / in_frac))
-        assert n_up in (1, 2, 3) and oh == bh // 8 * 2 ** n_up, "unsupported in_frac/out_frac combination"
-        self.nets = nn.ModuleList(Net_1_4(start_channel, n_up) for _ in range(n_cascade))
+        assert H % 16 == 0 and W % 16 == 0, f"image size {H}x{W} must be divisible by 16 (pad the images)"
+        self.H, self.W, self.diff = H, W, diff
+        self.nets = nn.ModuleList(Net_1_4(start_channel) for _ in range(n_cascade))
 
     def low(self, x):
-        """Keep the centre (in_frac*H x in_frac*W) of the shifted spectrum -> smaller band-limited image."""
+        """Keep the centre (H/2 x W/2) of the shifted spectrum -> smaller band-limited image."""
         H, W = self.H, self.W
-        bh, bw = round(H * self.in_frac), round(W * self.in_frac)
-        f = torch.fft.fftshift(torch.fft.fft2(x), dim=(-2, -1))[..., H // 2 - bh // 2:H // 2 - bh // 2 + bh,
-                                                                 W // 2 - bw // 2:W // 2 - bw // 2 + bw]
-        # ponytail: rescale so every band has the paper's 1/2-band amplitude (factor 1 for the default)
-        return torch.fft.ifft2(torch.fft.ifftshift(f, dim=(-2, -1))).real * (4 * self.in_frac ** 2)
+        f = torch.fft.fftshift(torch.fft.fft2(x), dim=(-2, -1))[..., H // 4:H // 4 + H // 2, W // 4:W // 4 + W // 2]
+        return torch.fft.ifft2(torch.fft.ifftshift(f, dim=(-2, -1))).real
 
     def up(self, d):
         """Zero-pad the low-res displacement's spectrum back to (H,W) -> full-res band-limited field."""
         h, w = d.shape[-2:]
         ph, pw = (self.H - h) // 2, (self.W - w) // 2
         f = F.pad(torch.fft.fftshift(torch.fft.fft2(d), dim=(-2, -1)), (pw, pw, ph, ph))
-        # same amplitude as the paper's 1/4 output for every out_frac (factor 1 for the default)
-        return torch.fft.ifft2(torch.fft.ifftshift(f, dim=(-2, -1))).real / (16 * self.out_frac ** 2)
+        return torch.fft.ifft2(torch.fft.ifftshift(f, dim=(-2, -1))).real
 
     def forward(self, x, y):
         y_low, flow = self.low(y), None
         for net in self.nets:
             xi = x if flow is None else warp(x, flow)
             d = self.up(net(self.low(xi), y_low))
-            if self.diff:  # ponytail: exponentiate per cascade; compositions of diffeomorphisms stay diffeomorphic
+            if self.diff:
                 d = expv(d)
-            flow = d if flow is None else warp(flow, d) + d  # compose, as in the repo
+            flow = d if flow is None else warp(flow, d) + d
         return flow
 
 
@@ -133,7 +122,7 @@ def inference_time(model, H, W, reps=100):
 
 def device_note():
     gpu = torch.cuda.get_device_name() if torch.cuda.is_available() else "no GPU"
-    try:  # Linux (Rivanna); elsewhere fall back to platform
+    try:  # Linux (Rivanna)
         cpu = next(l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name"))
     except (OSError, StopIteration):
         import platform
@@ -145,15 +134,14 @@ def load_model(ckpt, dev):
     """Rebuild the variant a checkpoint was trained with."""
     ck = torch.load(ckpt, map_location=dev)
     a = ck["args"]
-    m = FourierNetPlus(ck["H"], ck["W"], a["start_channel"], a.get("cascades", 4), a.get("diff", False),
-                       a.get("in_frac", 0.5), a.get("out_frac", 0.25))
+    m = FourierNetPlus(ck["H"], ck["W"], n_cascade=a["cascades"], diff=a["diff"])
     m.load_state_dict(ck["model"])
     return m.to(dev).eval(), ck
 
 
 def variant_name(args):
-    k = args.get("cascades", 4)
-    return ("Diff-" if args.get("diff") else "") + (f"{k}x" if k > 1 else "") + "Fourier-Net+"
+    k = args["cascades"]
+    return ("Diff-" if args["diff"] else "") + (f"{k}x" if k > 1 else "") + "Fourier-Net+"
 
 
 def n_params(model):
@@ -174,21 +162,20 @@ DEFAULT_DATA = {
     "mnist": os.path.join(HERE, "..", "Registration-GoogleDraw+MNIST", "Registration Datasets", "mnist"),
     "quickdraw": os.path.join(HERE, "..", "Registration-GoogleDraw+MNIST", "Registration Datasets", "google_quickdraw"),
 }
-BRAIN_PAD = ((6, 6), (2, 2))  # 100x76 -> 112x80 (divisible by 16)
-BRAIN_PAD32 = ((14, 14), (10, 10))  # 100x76 -> 128x96 (divisible by 32: needed by the 1/4 input band)
+BRAIN_PAD = ((6, 6), (2, 2))  # 100x76 -> 112x80
 
 
-def load(dataset, split, root=None, pad32=False):
+def load(dataset, split):
     """Returns imgs (M,1,H,W) float32 in [0,1], segs (M,1,H,W) int or None, pairs (P,2) = [moving, fixed], names."""
-    root = root or DEFAULT_DATA[dataset]
+    root = DEFAULT_DATA[dataset]
     if dataset == "brain":
-        if split == "train":  # no masks for training (not needed: training is unsupervised)
+        if split == "train":
             a, s = np.load(os.path.join(root, "brain_train_image_final.npy")), None
         else:
             a = np.load(os.path.join(root, "brain_test_image_for_registration.npy"))
             s = np.load(os.path.join(root, "brain_test_label_for_registration.npy")).astype(np.int64)
-        N = len(a)  # (N,2,100,76); per TA: slice 0 = fixed, slice 1 = moving
-        pad = ((0, 0), (0, 0)) + (BRAIN_PAD32 if pad32 else BRAIN_PAD)
+        N = len(a)  # (N,2,100,76): slice 0 = fixed, slice 1 = moving
+        pad = ((0, 0), (0, 0)) + BRAIN_PAD
         imgs = np.pad(a.astype(np.float32), pad)
         segs = None if s is None else np.pad(s, pad).reshape(N * 2, 1, *imgs.shape[-2:])
         imgs = imgs.reshape(N * 2, 1, *imgs.shape[-2:])
@@ -200,21 +187,21 @@ def load(dataset, split, root=None, pad32=False):
     imgs, groups, names = [], [], []
     for g, cls in enumerate(classes):
         files = sorted(glob.glob(os.path.join(root, cls, "**", "*.png"), recursive=True))
-        if dataset == "mnist":  # ponytail: fixed 80/20 split per digit; MNIST has no official test split here
+        if dataset == "mnist":
             idx = np.random.RandomState(g).permutation(len(files))
             k = max(2, round(0.2 * len(files)))
             files = [files[i] for i in (idx[:k] if split == "test" else idx[k:])]
         for f in files:
             im = np.asarray(Image.open(f).convert("L"), np.float32) / 255.0
-            if im.mean() > 0.5:  # dark strokes on white -> invert so foreground is bright like MNIST
+            if im.mean() > 0.5:
                 im = 1.0 - im
             imgs.append(im)
             groups.append(g)
             names.append(f"{cls}/{os.path.relpath(f, os.path.join(root, cls))}")
     imgs, groups = np.stack(imgs)[:, None], np.array(groups)
-    segs = (imgs > 0.5).astype(np.int64)  # no masks shipped for MNIST/QuickDraw: thresholded foreground
+    segs = (imgs > 0.5).astype(np.int64)
     pairs = np.array([(i, j) for i in range(len(imgs)) for j in range(len(imgs))
-                      if i != j and groups[i] == groups[j]])  # every within-class pair
+                      if i != j and groups[i] == groups[j]])
     return imgs, segs, pairs, names
 
 
@@ -256,7 +243,7 @@ def jacobian_det(flow):
     return (1 + duh_dh) * (1 + duw_dw) - duh_dw * duw_dh
 
 
-if __name__ == "__main__":  # self-check: python fnet.py
+if __name__ == "__main__":
     for H, W in [(64, 64), (112, 80)]:
         m = FourierNetPlus(H, W)
         x = torch.rand(3, 1, H, W)
@@ -265,34 +252,21 @@ if __name__ == "__main__":  # self-check: python fnet.py
         z = torch.zeros(3, 2, H, W)
         assert torch.allclose(warp(x, z), x, atol=1e-4), "zero flow must be identity"
         assert np.allclose(jacobian_det(z[0].numpy()), 1)
-    # low() of a constant image keeps the DC term; up() of a constant field stays constant
     m = FourierNetPlus(64, 64)
     assert torch.allclose(m.up(torch.ones(1, 2, 16, 16)), torch.full((1, 2, 64, 64), 1 / 16), atol=1e-5)
     g = np.zeros((20, 20), int); g[5:15, 5:15] = 1
     assert dice(g, g) == 1.0 and hausdorff(g, g) == (0.0, 0.0)
     s = np.roll(g, 3, axis=0)
     assert abs(hausdorff(s, g)[0] - 3) < 1e-6
-    fold = np.zeros((2, 20, 20)); fold[0] = -np.linspace(-1, 1, 20)[:, None] * 2  # flips rows -> folding
+    fold = np.zeros((2, 20, 20)); fold[0] = -np.linspace(-1, 1, 20)[:, None] * 2
     assert (jacobian_det(fold) < 0).all()
-    # variants: shapes, params scale with K, exp(0) = identity, Diff folds less than the raw field
     m1, m4d = FourierNetPlus(64, 64, n_cascade=1), FourierNetPlus(64, 64, n_cascade=4, diff=True)
     assert m4d(x[:, :, :64, :64], x[:, :, :64, :64]).shape == (3, 2, 64, 64)
     assert n_params(m4d) == 4 * n_params(m1)
     assert torch.allclose(expv(torch.zeros(1, 2, 64, 64)), torch.zeros(1, 2, 64, 64))
     torch.manual_seed(0)
-    v = m1.up(torch.randn(1, 2, 16, 16) * 0.6)  # band-limited field large enough to fold
+    v = m1.up(torch.randn(1, 2, 16, 16) * 0.6)
     raw, ex = (100 * np.mean(jacobian_det(f[0].numpy()) < 0) for f in (v, expv(v)))
     assert raw > 1 and ex < raw / 5, (raw, ex)
     assert inference_time(m1, 64, 64, reps=2)[1] > 0
-    # band ablation: every (in, out) setting runs, keeps the default's amplitudes, default layers unchanged
-    ref = FourierNetPlus(128, 96, n_cascade=1)
-    assert [k for k in ref.state_dict()] == [k for k in FourierNetPlus(112, 80, n_cascade=1).state_dict()]
-    for fi, fo in [(0.5, 0.125), (0.5, 0.25), (0.5, 0.5), (0.25, 0.25)]:
-        mb = FourierNetPlus(128, 96, n_cascade=1, in_frac=fi, out_frac=fo)
-        assert mb(torch.rand(2, 1, 128, 96), torch.rand(2, 1, 128, 96)).shape == (2, 2, 128, 96)
-        lo = mb.low(torch.ones(1, 1, 128, 96))
-        assert lo.shape[-2:] == (round(128 * fi), round(96 * fi))
-        assert torch.allclose(lo, torch.full_like(lo, ref.low(torch.ones(1, 1, 128, 96)).mean().item()), atol=1e-4)
-        oh, ow = round(128 * fo), round(96 * fo)
-        assert torch.allclose(mb.up(torch.ones(1, 2, oh, ow)), ref.up(torch.ones(1, 2, 32, 24)), atol=1e-5)
     print("fnet self-check OK")
