@@ -1,50 +1,64 @@
-# Fourier-Net+ (2D) for the MLIA registration project
+# MLIA Final Project: Fourier-Net+ registration
 
-This is the repo's `2D Fourier-Net+` (github.com/xi-jia/Fourier-Net), adapted to any image size and to batch sizes above 1. The model math and loss (MSE + 0.01·smoothness) are unchanged.
+Team: Piero Evangelista, Sidharth Dusanapudi, Ashish Sunkurapalli, Vikhyaath Ale
 
-| file | what it does |
-|---|---|
-| `fnet.py` | Model (all 4 variants), data loaders, metrics (Dice, HD/HD95, det(J)), inference timing. Run `python fnet.py` to self-check. |
-| `train.py` | Unsupervised training. `--cascades K --diff` pick the variant. Saves `best.pt` (lowest validation MSE); progress is printed to the Slurm log. |
-| `select_variant.py` | Pre-task: compares the trained variants on the validation set, appends the table to `runs/output.txt`, and writes the selected run's folder to `winner.txt` so `job.slurm` knows what to evaluate. |
-| `evaluate.py` | Appends before/after test results to `runs/output.txt`, and writes `per_pair.csv` and `example_1..4.png`. |
-| `job.slurm` | Runs the whole project on Rivanna in a single job: self-check → train the 4 variants per task → select one on validation → evaluate on the test sets. |
+We train the 2D Fourier-Net+ of Jia et al. (arXiv:2307.02997, code: github.com/xi-jia/Fourier-Net) on brain MRI (task a) and on MNIST, then test it on unseen Google QuickDraw sketches (task b).
 
-## Upload to Rivanna
-On Rivanna, keep the same layout as this folder. `code/` must sit next to the data folders:
+## Contents
 ```
-mlia/
-  code/
-  BrainMRI-Classification-Registration/
-  Registration-GoogleDraw+MNIST/Registration Datasets/{mnist,google_quickdraw}/
+README.md                     this file
+report.pdf                    final report
+code/
+  fnet.py                     model (all 4 variants), data loaders, metrics, timing; `python fnet.py` self-checks
+  train.py                    unsupervised training of one variant; saves best.pt by validation MSE
+  select_variant.py           picks one variant per task on the validation set; writes winner.txt
+  evaluate.py                 test metrics, per_pair.csv and 4 example figures for one checkpoint
+  test.slurm                  TESTING ONLY: self-check + evaluation with the trained checkpoints
+  job.slurm                   FULL PIPELINE: self-check, train 8 models, select, evaluate
+  runs/
+    output.txt                our results: variant selection, task (a) and task (b) tables
+    sel_brain/, sel_mnist/    trained checkpoints of the 4 variants per task, winner.txt, test outputs
+BrainMRI-Classification-Registration/   provided brain TEST files (40 pairs with masks)
+Registration-GoogleDraw+MNIST/          provided MNIST and Google QuickDraw images
 ```
-From PowerShell in the `Final` folder:
-```powershell
-scp -r code BrainMRI-Classification-Registration Registration-GoogleDraw+MNIST <computing_id>@login.hpc.virginia.edu:~/mlia/
-```
-You can also drag the folders into the Open OnDemand file browser.
+The selected model is 4xFourier-Net+ for both tasks: `code/runs/sel_brain/cascades4/best.pt` and `code/runs/sel_mnist/cascades4/best.pt`.
 
-## One-time setup (on Rivanna)
+## Setup on Rivanna (one time)
+Keep this folder's layout: `code/` must sit next to the two data folders.
 ```bash
 module load miniforge
 conda create -n fnet python=3.11 -y
 source activate fnet
 pip install torch numpy scipy matplotlib pillow
 ```
+Tested with torch 2.12, numpy 2.4, scipy 1.17, pillow 12.2, matplotlib 3.11.
 
-## Run
+## Run the tests
 ```bash
-cd ~/mlia/code
-allocations                        # shows your allocation name
-sbatch -A <your_allocation> job.slurm
-tail -f slurm-*.out
+cd code
+allocations                          # shows your allocation name
+sbatch -A <allocation> test.slurm
+tail -f test-*.out
 ```
-Results:
-- `runs/output.txt`: all main numbers in one file, in order: variant selection (brain, MNIST), task (a) brain test, task (b) MNIST test and QuickDraw.
-- `runs/figures/`: the 8 example figures used in the report.
-- `runs/sel_brain/<winner>/eval_brain/`: task (a) figures and per-pair metrics.
-- `runs/sel_mnist/<winner>/eval_mnist/`, `runs/sel_mnist/<winner>/eval_quickdraw/`: task (b) figures and per-pair metrics.
+The job prints `fnet self-check OK`, then the before/after tables for the brain test set, the MNIST test set and QuickDraw. They are also appended to `runs/output.txt`, below our original results, and should match them relatively close. Each evaluation also rewrites `per_pair.csv` and `example_1..4.png` in `runs/sel_*/cascades4/eval_*/`.
+
+Without Slurm, the same tests run from `code/` on any machine, on GPU or CPU:
+```bash
+python fnet.py
+python evaluate.py --ckpt runs/sel_brain/cascades4/best.pt --dataset brain
+python evaluate.py --ckpt runs/sel_mnist/cascades4/best.pt --dataset mnist
+python evaluate.py --ckpt runs/sel_mnist/cascades4/best.pt --dataset quickdraw
+```
+
+## Rerun the model selection
+The 4 trained variants per task are in `runs/sel_brain/` and `runs/sel_mnist/`, and each checkpoint stores its validation scores, so selection needs no retraining or training data. From `code/`:
+```bash
+python select_variant.py runs/sel_brain
+python select_variant.py runs/sel_mnist
+```
+Each command prints the validation table, applies the rule from the report, appends the table to `runs/output.txt` and rewrites `winner.txt`; both should select 4xFourier-Net+. It also re-times every variant, so run it on a GPU node for GPU times; on a CPU-only machine the GPU column is `nan`.
 
 ## Notes
-- **Brain data (from the TA).** Training uses `brain_train_image_final.npy`, which has no masks; training is unsupervised, so it doesn't need them. Testing uses `brain_test_image_for_registration.npy` plus `brain_test_label_for_registration.npy`: 40 pairs with 4 labeled structures. In each pair, slice 1 is the fixed image and slice 2 is the moving one. The training pairs use 3 different fixed images, and the test pairs all share 1 fixed image that never appears in training.
-- **Brain training pairs.** Brain always trains on random brain-to-brain pairs. The 3 fixed templates in the training file are meant for the classification project; training only on them makes the model memorize them and fail on the new test template.
+- Brain test pairs: slice 1 of each pair is the fixed image and slice 2 the moving image; all 40 share one fixed template that never appears in training. Images are zero-padded from 100x76 to 112x80.
+- MNIST and QuickDraw have no masks, so foregrounds thresholded at intensity 0.5 serve as segmentations.
+- Our timings were measured on an NVIDIA GeForce RTX 3090 and 4 threads of an AMD EPYC 7302; other hardware gives different times but the same accuracy.
