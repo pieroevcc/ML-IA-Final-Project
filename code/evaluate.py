@@ -67,9 +67,8 @@ with open(os.path.join(out, "per_pair.csv"), "w", newline="") as f:
     w.writeheader()
     w.writerows(rows)
 
-# Format a metric as mean ± std over pairs.
+# Format a metric as mean ± std over all test pairs.
 def ms(key, nd):
-    """'mean ± std' over all test pairs."""
     v = [r[key] for r in rows]
     return f"{np.nanmean(v):.{nd}f} ± {np.nanstd(v):.{nd}f}"
 

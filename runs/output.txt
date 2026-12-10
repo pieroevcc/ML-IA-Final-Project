@@ -1,0 +1,37 @@
+Variant selection on the validation set: brain MRI | primary metric: MSE
+Variant                     MSE             Jacobian<0 (%)  GPU (s)         CPU (s)         
+Fourier-Net+                0.01263         0.478           0.0015          0.0027          
+Diff-Fourier-Net+           0.01237         0.000           0.0023          0.0038          
+4xFourier-Net+              0.00735         0.353           0.0060          0.0112          
+Diff-4xFourier-Net+         0.00866         0.000           0.0069          0.0123          
+Selected: 4xFourier-Net+
+GPU = NVIDIA GeForce RTX 3090, CPU = AMD EPYC 7302 16-Core Processor, 4 threads
+
+Variant selection on the validation set: MNIST | primary metric: Dice
+Variant                     MSE             Dice            Jacobian<0 (%)  GPU (s)         CPU (s)         
+Fourier-Net+                0.01218         0.8591          1.406           0.0015          0.0017          
+Diff-Fourier-Net+           0.01140         0.8629          0.003           0.0023          0.0024          
+4xFourier-Net+              0.00559         0.9078          0.338           0.0061          0.0069          
+Diff-4xFourier-Net+         0.00758         0.8887          0.001           0.0069          0.0075          
+Selected: 4xFourier-Net+
+GPU = NVIDIA GeForce RTX 3090, CPU = AMD EPYC 7302 16-Core Processor, 4 threads
+
+Task (a): brain MRI test | 4xFourier-Net+ | 40 pairs | masks: ground-truth masks
+                     Dice            HD (px)         HD95 (px)       Jacobian<0 (%)  GPU (s)  CPU (s)
+Before registration  0.641 ± 0.053   4.75 ± 0.82     2.52 ± 0.45     -               -        -
+After registration   0.789 ± 0.019   3.83 ± 0.85     1.58 ± 0.46     0.150 ± 0.112   0.0061   0.0111
+
+Dice per label       label 1         label 2         label 3         label 4         
+Before registration  0.485 ± 0.028   0.690 ± 0.116   0.671 ± 0.030   0.719 ± 0.094   
+After registration   0.611 ± 0.030   0.833 ± 0.030   0.810 ± 0.012   0.904 ± 0.024   
+
+Task (b): MNIST test (seen domain) | 4xFourier-Net+ | 114 pairs | masks: thresholded foreground (>0.5)
+                     Dice            HD (px)         HD95 (px)       Jacobian<0 (%)  GPU (s)  CPU (s)
+Before registration  0.646 ± 0.169   7.89 ± 3.97     5.34 ± 2.89     -               -        -
+After registration   0.874 ± 0.072   4.19 ± 3.08     2.18 ± 1.89     0.591 ± 1.212   0.0061   0.0068
+
+Task (b): QuickDraw (unseen domain) | 4xFourier-Net+ | 500 pairs | masks: thresholded foreground (>0.5)
+                     Dice            HD (px)         HD95 (px)       Jacobian<0 (%)  GPU (s)  CPU (s)
+Before registration  0.344 ± 0.135   10.23 ± 4.54    6.92 ± 2.83     -               -        -
+After registration   0.741 ± 0.105   6.64 ± 4.69     3.31 ± 3.06     0.882 ± 1.599   0.0061   0.0069
+

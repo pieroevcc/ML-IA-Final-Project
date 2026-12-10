@@ -65,7 +65,6 @@ def warp(img, flow, mode="bilinear"):
 
 # Integrate a velocity field into a displacement by scaling and squaring.
 def expv(v, steps=7):
-    """Scaling and squaring: stationary velocity v -> diffeomorphic displacement (paper: 7 steps)."""
     u = v / 2 ** steps
     for _ in range(steps):
         u = u + warp(u, u)
@@ -81,16 +80,14 @@ class FourierNetPlus(nn.Module):
         self.H, self.W, self.diff = H, W, diff
         self.nets = nn.ModuleList(Net_1_4(start_channel) for _ in range(n_cascade))
 
-    # Band-limit an image to its central frequencies.
+    # Band-limit an image to its central H/2 x W/2 frequencies.
     def low(self, x):
-        """Keep the centre (H/2 x W/2) of the shifted spectrum -> smaller band-limited image."""
         H, W = self.H, self.W
         f = torch.fft.fftshift(torch.fft.fft2(x), dim=(-2, -1))[..., H // 4:H // 4 + H // 2, W // 4:W // 4 + W // 2]
         return torch.fft.ifft2(torch.fft.ifftshift(f, dim=(-2, -1))).real
 
     # Zero-pad a low-res field's spectrum to full resolution.
     def up(self, d):
-        """Zero-pad the low-res displacement's spectrum back to (H,W) -> full-res band-limited field."""
         h, w = d.shape[-2:]
         ph, pw = (self.H - h) // 2, (self.W - w) // 2
         f = F.pad(torch.fft.fftshift(torch.fft.fft2(d), dim=(-2, -1)), (pw, pw, ph, ph))
@@ -98,8 +95,7 @@ class FourierNetPlus(nn.Module):
 
     # Register x to y: run the cascades, compose their fields, integrate if Diff.
     def forward(self, x, y, return_v=False):
-        """Composes the cascades' fields into v. Diff integrates v once, after the last cascade (paper Sec. 3.3).
-        return_v=True also returns v, the pre-integration field the smoothness loss is computed on."""
+        """return_v=True also returns v, the pre-integration field the smoothness loss is computed on."""
         y_low, v = self.low(y), None
         for net in self.nets:
             xi = x if v is None else warp(x, v)
@@ -127,8 +123,7 @@ def _time(model, H, W, reps):
 
 # GPU and CPU seconds per pair at batch size 1.
 def inference_time(model, H, W, reps=100):
-    """Seconds per pair (batch 1: predict the flow + warp the moving image) -> (GPU or nan, CPU).
-    GPU is synchronized; CPU uses torch's threads (= cores Slurm gave the job)."""
+    """GPU is nan without CUDA and synchronized otherwise; CPU uses torch's threads (= cores Slurm gave the job)."""
     gpu = _time(model, H, W, reps) if next(model.parameters()).is_cuda else float("nan")
     return gpu, _time(copy.deepcopy(model).cpu(), H, W, max(reps // 2, 1))
 
@@ -146,7 +141,6 @@ def device_note():
 
 # Load a checkpoint and rebuild its model in eval mode.
 def load_model(ckpt, dev):
-    """Rebuild the variant a checkpoint was trained with."""
     ck = torch.load(ckpt, map_location=dev)
     a = ck["args"]
     m = FourierNetPlus(ck["H"], ck["W"], n_cascade=a["cascades"], diff=a["diff"])
@@ -225,9 +219,8 @@ def load(dataset, split):
 
 
 # ----------------------------------------------------------------------------- metrics
-# Mean Dice over foreground labels.
+# Mean Dice over the foreground labels present in gt.
 def dice(pred, gt):
-    """Mean Dice over foreground labels present in gt (repo convention)."""
     ds = [2.0 * np.sum((pred == k) & (gt == k)) / (np.sum(pred == k) + np.sum(gt == k))
           for k in np.unique(gt) if k != 0]
     return float(np.mean(ds)) if ds else np.nan
@@ -238,9 +231,8 @@ def _surface(m):
     return m & ~ndimage.binary_erosion(m)
 
 
-# HD and HD95 between label boundaries.
+# HD and HD95 in pixels, averaged over labels present in both masks.
 def hausdorff(pred, gt):
-    """(HD, HD95) in pixels, averaged over labels present in both masks."""
     hd, hd95 = [], []
     for k in np.unique(gt):
         if k == 0:
@@ -256,9 +248,8 @@ def hausdorff(pred, gt):
     return (float(np.mean(hd)), float(np.mean(hd95))) if hd else (np.nan, np.nan)
 
 
-# Per-pixel Jacobian determinant of the deformation.
+# Per-pixel Jacobian determinant of x + u(x) in pixel units, from a normalized (2,H,W) field.
 def jacobian_det(flow):
-    """flow (2,H,W) normalized units -> det of Jacobian of phi(x) = x + u(x), in pixel units."""
     H, W = flow.shape[-2:]
     uh, uw = flow[0] * (H - 1) / 2, flow[1] * (W - 1) / 2
     duh_dh, duh_dw = np.gradient(uh)
