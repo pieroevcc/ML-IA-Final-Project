@@ -22,10 +22,12 @@ from scipy import ndimage
 
 
 # ----------------------------------------------------------------------------- model
+# 3x3 conv followed by PReLU.
 def _conv(cin, cout, stride=1):
     return nn.Sequential(nn.Conv2d(cin, cout, 3, stride, 1), nn.PReLU())
 
 
+# 2x transposed-conv upsampling followed by PReLU.
 def _up(cin, cout):
     return nn.Sequential(nn.ConvTranspose2d(cin, cout, 2, 2), nn.PReLU())
 
@@ -33,6 +35,7 @@ def _up(cin, cout):
 class Net_1_4(nn.Module):
     """Same layers as the repo's Net_1_4: input (H/2,W/2) band-limited pair -> (H/4,W/4) displacement."""
 
+    # Build the encoder and decoder with c base channels.
     def __init__(self, c=8):
         super().__init__()
         self.enc = nn.Sequential(
@@ -45,10 +48,12 @@ class Net_1_4(nn.Module):
             _up(2 * c, 2 * c), _conv(2 * c, c),
             nn.Conv2d(c, 2, 3, 1, 1, bias=False))
 
+    # Predict a low-res displacement from the stacked image pair.
     def forward(self, x, y):
         return self.dec(self.enc(torch.cat([x, y], 1)))
 
 
+# Warp an image by a displacement field.
 def warp(img, flow, mode="bilinear"):
     """flow: (N,2,H,W) in normalized [-1,1] units, channel 0 = row (h), channel 1 = col (w). Same as repo."""
     H, W = img.shape[-2:]
@@ -58,6 +63,7 @@ def warp(img, flow, mode="bilinear"):
     return F.grid_sample(img, grid, mode=mode, align_corners=True, padding_mode="border")
 
 
+# Integrate a velocity field into a displacement by scaling and squaring.
 def expv(v, steps=7):
     """Scaling and squaring: stationary velocity v -> diffeomorphic displacement (paper: 7 steps)."""
     u = v / 2 ** steps
@@ -67,6 +73,7 @@ def expv(v, steps=7):
 
 
 class FourierNetPlus(nn.Module):
+    # Build K cascaded networks for H x W images.
     def __init__(self, H, W, start_channel=16, n_cascade=4, diff=False):
         """Paper's 2D band sizes: input images keep H/2 x W/2, the predicted field is H/4 x W/4."""
         super().__init__()
@@ -74,12 +81,14 @@ class FourierNetPlus(nn.Module):
         self.H, self.W, self.diff = H, W, diff
         self.nets = nn.ModuleList(Net_1_4(start_channel) for _ in range(n_cascade))
 
+    # Band-limit an image to its central frequencies.
     def low(self, x):
         """Keep the centre (H/2 x W/2) of the shifted spectrum -> smaller band-limited image."""
         H, W = self.H, self.W
         f = torch.fft.fftshift(torch.fft.fft2(x), dim=(-2, -1))[..., H // 4:H // 4 + H // 2, W // 4:W // 4 + W // 2]
         return torch.fft.ifft2(torch.fft.ifftshift(f, dim=(-2, -1))).real
 
+    # Zero-pad a low-res field's spectrum to full resolution.
     def up(self, d):
         """Zero-pad the low-res displacement's spectrum back to (H,W) -> full-res band-limited field."""
         h, w = d.shape[-2:]
@@ -87,6 +96,7 @@ class FourierNetPlus(nn.Module):
         f = F.pad(torch.fft.fftshift(torch.fft.fft2(d), dim=(-2, -1)), (pw, pw, ph, ph))
         return torch.fft.ifft2(torch.fft.ifftshift(f, dim=(-2, -1))).real
 
+    # Register x to y: run the cascades, compose their fields, integrate if Diff.
     def forward(self, x, y, return_v=False):
         """Composes the cascades' fields into v. Diff integrates v once, after the last cascade (paper Sec. 3.3).
         return_v=True also returns v, the pre-integration field the smoothness loss is computed on."""
@@ -99,6 +109,7 @@ class FourierNetPlus(nn.Module):
         return (flow, v) if return_v else flow
 
 
+# Mean seconds per predict-and-warp pass after 10 warm-up passes.
 def _time(model, H, W, reps):
     dev = next(model.parameters()).device
     x, y = torch.rand(2, 1, 1, H, W, device=dev)
@@ -114,6 +125,7 @@ def _time(model, H, W, reps):
     return (time.perf_counter() - t) / reps
 
 
+# GPU and CPU seconds per pair at batch size 1.
 def inference_time(model, H, W, reps=100):
     """Seconds per pair (batch 1: predict the flow + warp the moving image) -> (GPU or nan, CPU).
     GPU is synchronized; CPU uses torch's threads (= cores Slurm gave the job)."""
@@ -121,6 +133,7 @@ def inference_time(model, H, W, reps=100):
     return gpu, _time(copy.deepcopy(model).cpu(), H, W, max(reps // 2, 1))
 
 
+# Describe the GPU, CPU and thread count used for timing.
 def device_note():
     gpu = torch.cuda.get_device_name() if torch.cuda.is_available() else "no GPU"
     try:  # Linux (Rivanna)
@@ -131,6 +144,7 @@ def device_note():
     return f"GPU = {gpu}, CPU = {cpu}, {torch.get_num_threads()} threads"
 
 
+# Load a checkpoint and rebuild its model in eval mode.
 def load_model(ckpt, dev):
     """Rebuild the variant a checkpoint was trained with."""
     ck = torch.load(ckpt, map_location=dev)
@@ -140,15 +154,18 @@ def load_model(ckpt, dev):
     return m.to(dev).eval(), ck
 
 
+# Paper name of a variant, e.g. Diff-4xFourier-Net+.
 def variant_name(args):
     k = args["cascades"]
     return ("Diff-" if args["diff"] else "") + (f"{k}x" if k > 1 else "") + "Fourier-Net+"
 
 
+# Total number of model parameters.
 def n_params(model):
     return sum(p.numel() for p in model.parameters())
 
 
+# Squared-gradient smoothness penalty on a field.
 def smoothloss(flow):  # repo's 2D smoothloss
     h, w = flow.shape[-2:]
     dx = (flow[:, :, 1:, :] - flow[:, :, :-1, :]).abs() / 2 * h
@@ -166,6 +183,7 @@ DEFAULT_DATA = {
 BRAIN_PAD = ((6, 6), (2, 2))  # 100x76 -> 112x80
 
 
+# Load a dataset split as images, masks, same-class pairs and names.
 def load(dataset, split):
     """Returns imgs (M,1,H,W) float32 in [0,1], segs (M,1,H,W) int or None, pairs (P,2) = [moving, fixed], names."""
     root = DEFAULT_DATA[dataset]
@@ -207,6 +225,7 @@ def load(dataset, split):
 
 
 # ----------------------------------------------------------------------------- metrics
+# Mean Dice over foreground labels.
 def dice(pred, gt):
     """Mean Dice over foreground labels present in gt (repo convention)."""
     ds = [2.0 * np.sum((pred == k) & (gt == k)) / (np.sum(pred == k) + np.sum(gt == k))
@@ -214,10 +233,12 @@ def dice(pred, gt):
     return float(np.mean(ds)) if ds else np.nan
 
 
+# Boundary pixels of a binary mask.
 def _surface(m):
     return m & ~ndimage.binary_erosion(m)
 
 
+# HD and HD95 between label boundaries.
 def hausdorff(pred, gt):
     """(HD, HD95) in pixels, averaged over labels present in both masks."""
     hd, hd95 = [], []
@@ -235,6 +256,7 @@ def hausdorff(pred, gt):
     return (float(np.mean(hd)), float(np.mean(hd95))) if hd else (np.nan, np.nan)
 
 
+# Per-pixel Jacobian determinant of the deformation.
 def jacobian_det(flow):
     """flow (2,H,W) normalized units -> det of Jacobian of phi(x) = x + u(x), in pixel units."""
     H, W = flow.shape[-2:]

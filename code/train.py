@@ -35,6 +35,7 @@ tr_pairs = pairs[~in_val.any(1)]
 seen = set()
 
 
+# Drop images already seen, so exact duplicates appear once.
 def distinct(ids):
     """Keep the first copy of each image not seen before (the brain file repeats its 3 templates)."""
     keep = []
@@ -64,6 +65,7 @@ print(fnet.variant_name(vars(a)), f"{fnet.n_params(model):,} params")
 opt = torch.optim.Adam(model.parameters(), lr=LR)
 
 
+# Score the model on the validation pairs.
 def validate():
     """Validation MSE, Dice if masks exist, % negative det(J)."""
     model.eval()

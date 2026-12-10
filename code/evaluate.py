@@ -67,6 +67,7 @@ with open(os.path.join(out, "per_pair.csv"), "w", newline="") as f:
     w.writeheader()
     w.writerows(rows)
 
+# Format a metric as mean ± std over pairs.
 def ms(key, nd):
     """'mean ± std' over all test pairs."""
     v = [r[key] for r in rows]
@@ -92,6 +93,7 @@ with open("runs/output.txt", "a", encoding="utf-8") as f:
 print(text)
 
 
+# Draw the deformed grid of a field.
 def grid_plot(ax, flow, step=4):
     H, W = flow.shape[-2:]
     gh, gw = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")

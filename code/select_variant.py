@@ -16,17 +16,20 @@ import fnet
 root = sys.argv[1]
 dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 rows = []
+# Load each variant's best checkpoint and time it.
 for ck_path in sorted(glob.glob(os.path.join(root, "*", "best.pt"))):
     model, ck = fnet.load_model(ck_path, dev)
     rows.append({"run": os.path.dirname(ck_path), "variant": fnet.variant_name(ck["args"]), "dataset": ck["args"]["dataset"], "diff": ck["args"]["diff"], "val_mse": ck["val_mse"], "val_dice": ck["val_dice"], "val_negj": ck["val_negj"], "time": fnet.inference_time(model, ck["H"], ck["W"])})
 assert rows, f"no */best.pt under {root}"
 
+# Pick the best primary metric; prefer a Diff- variant within 2%.
 use_dice = not math.isnan(rows[0]["val_dice"])
 key, sign = ("val_dice", -1) if use_dice else ("val_mse", 1)
 best = min(rows, key=lambda r: sign * r[key])
 close = [r for r in rows if r["diff"] and abs(r[key] - best[key]) <= 0.02 * abs(best[key])]
 win = min(close, key=lambda r: sign * r[key]) if close and not best["diff"] else best
 
+# Write the table to runs/output.txt and the winner to winner.txt.
 name = {"brain": "brain MRI", "mnist": "MNIST"}[rows[0]["dataset"]]
 cols = ["Variant", "MSE"] + (["Dice"] if use_dice else []) + ["Jacobian<0 (%)", "GPU (s)", "CPU (s)"]
 row = "{:<28}" + "{:<16}" * (len(cols) - 1)
