@@ -1,0 +1,213 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,graphicx,booktabs,caption}
+\usepackage[letterpaper,left=0.91in,right=0.91in,top=0.88in,bottom=0.87in,headheight=15pt,headsep=13pt,footskip=25pt]{geometry}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Fourier-Net+ for 2D Image Registration},pdfauthor={Sidharth Dusanapudi, Piero Evangelista, Ashish Sunkurapalli, Vikhyaath Ale}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1em}
+\renewcommand{\arraystretch}{1.16}
+\captionsetup{hypcap=false,font=small,labelfont=bf,labelsep=period,skip=4pt}
+\makeatletter
+\def\ps@report{\def\@oddhead{\small\textsc{Fourier-Net+}\hfil\textit{\partnamehere}}\let\@evenhead\@oddhead
+\def\@oddfoot{\small Machine Learning in Image Analysis\hfil\thepage}\let\@evenfoot\@oddfoot}
+\makeatother
+\newcommand{\partnamehere}{Final report}
+\pagestyle{report}
+\newcommand{\reportpage}[2]{\clearpage\renewcommand{\partnamehere}{#1}{\LARGE\bfseries #2\par}\vspace{1pt}\hrule\vspace{7pt}}
+\newcommand{\heading}[1]{\par\vspace{5pt}{\large\bfseries #1\par}\nopagebreak}
+\newcommand{\four}{4$\times$Fourier-Net+}
+\newcommand{\dfour}{Diff-4$\times$Fourier-Net+}
+\newcommand{\pmv}[2]{\ensuremath{#1\pm #2}}
+\newcommand{\example}[3][0.91]{\par\begin{minipage}{\linewidth}\centering
+\includegraphics[width=#1\linewidth]{figures/#2.png}\par
+\captionof{figure}{#3}\end{minipage}\par}
+\newcommand{\tablecap}[1]{\par\captionof{table}{#1}\par}
+\raggedbottom
+\newcommand{\textspacing}{\linespread{1.08}\selectfont\setlength{\parskip}{7pt}\renewcommand{\arraystretch}{1.22}}
+\newcommand{\figspacing}{\linespread{1.0}\selectfont\setlength{\parskip}{5pt}}
+\begin{document}
+\textspacing
+\thispagestyle{plain}
+{\small\textsc{CS/ECE 4501 \enspace / \enspace CS 6501 \enspace / \enspace ECE 6782}\hfill Final Report\par}
+{\LARGE\bfseries Fourier-Net+ for 2D Image Registration\par}
+{\large Machine Learning in Image Analysis\par}
+{\normalsize Sidharth Dusanapudi \enspace$\cdot$\enspace Piero Evangelista \enspace$\cdot$\enspace Ashish Sunkurapalli \enspace$\cdot$\enspace Vikhyaath Ale\par}
+\vspace{3pt}\hrule\vspace{6pt}
+We tested how accurately Fourier-Net+ aligns brain MRI slices and how well a model trained on handwritten digits transfers to sketches. Four stages gave the best validation accuracy in both experiments. On 40 MRI test pairs, mean Dice rose from 0.641 to 0.787. The digit model achieved 0.867 on MNIST and 0.751 on QuickDraw without training on sketches.
+
+\heading{Registration model}
+Given a fixed image $I_F$ and a moving image $I_M$, we seek a map $T$ that samples the moving image at the corresponding location for each fixed pixel $x$. The registered image is $I_M(T(x))$. We adapt Fourier-Net+~\cite{jia} to two-dimensional images.
+
+Each stage keeps the central $H/2\times W/2$ Fourier coefficients of both inputs and transforms them back to the spatial domain. A convolutional network predicts a two-channel field at $H/4\times W/4$. Zero-padding its spectrum and taking the inverse Fourier transform restores full resolution. In a cascade, each stage refines the previous alignment. We compose the updates and resample the original moving image.
+
+Let $v$ denote the composed field. The standard model uses $T(x)=x+v(x)$. The Diff variant treats $v$ as a stationary velocity and computes $T=\exp(v)$ once after the final stage using seven scaling-and-squaring steps. We minimize
+\[
+  \mathcal L = \frac{1}{HW}\sum_x \bigl[I_F(x)-I_M(T(x))\bigr]^2
+        + 0.01\,\mathcal R(v).
+\]
+The regularizer $\mathcal R$ averages squared finite differences along both axes, scaled by half the corresponding image dimension before squaring. It acts on the displacement for the standard model and on the velocity before integration for Diff. Training uses image intensities alone. We use bilinear interpolation for images and nearest-neighbor interpolation for masks.
+
+\heading{Training and evaluation design}
+We trained separate MRI and digit models. For each task, we compared one and four stages, each with and without velocity integration. All eight runs used Adam with learning rate $10^{-4}$, batch size 16 and 16 initial channels. Each MRI run took 30,000 updates and each MNIST run took 10,000.
+
+We used validation data to select a checkpoint and architecture for each task. The MRI model then registered the supplied test pairs. The same digit checkpoint registered both held-out MNIST pairs and QuickDraw pairs, allowing us to measure transfer without fine-tuning.
+
+\reportpage{Model selection}{Validation accuracy and computational cost}
+We saved the checkpoint with the lowest validation image mean squared error (MSE) in each run. We evaluated at step 1 and every 1,000 updates. To choose among checkpoints, we minimized MRI MSE because validation masks were unavailable, and maximized foreground Dice for MNIST. We preferred a Diff model if its primary score was within 2\% of the best value, measured relative to that value.
+
+\begin{minipage}{\linewidth}\centering
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+& & & & \multicolumn{2}{c}{ms per pair} & Training \\
+\cmidrule(lr){5-6}
+Variant & MSE $\downarrow$ & Dice $\uparrow$ & Fold (\%) & GPU & CPU & time (s) \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Brain MRI \enspace$\cdot$\enspace 1,000 validation pairs}}\\
+Fourier-Net+ & 0.01271 & -- & 0.533 & 1.6 & 3.0 & 197\\
+Diff-Fourier-Net+ & 0.01231 & -- & 0.000 & 2.4 & 4.2 & 256\\
+\four & \textbf{0.00736} & -- & 0.372 & 6.3 & 12.0 & 644\\
+\dfour & 0.00852 & -- & $<0.001$ & 7.1 & 13.2 & 728\\
+\midrule
+\multicolumn{7}{@{}l}{\textit{MNIST \enspace$\cdot$\enspace 191 validation pairs}}\\
+Fourier-Net+ & 0.01260 & 0.8561 & 1.551 & 1.6 & 1.9 & 64\\
+Diff-Fourier-Net+ & 0.01155 & 0.8620 & 0.001 & 2.4 & 2.7 & 84\\
+\four & 0.00482 & \textbf{0.9103} & 0.421 & 6.2 & 7.5 & 221\\
+\dfour & 0.00846 & 0.8854 & 0.001 & 7.0 & 8.4 & 232\\
+\bottomrule
+\end{tabular*}
+\tablecap{Bold marks the selected score for each task. Fold is the mean percentage of grid points where $\det(\nabla T)<0$. Training time includes validation during the full run.}
+\end{minipage}
+
+\heading{Four stages improved alignment}
+Relative to one standard stage, four stages lowered MRI validation MSE by 42.1\% and raised MNIST Dice from 0.8561 to 0.9103. The model grew from 300,477 to 1,201,908 parameters. MRI inference on the GPU rose from 1.6 to 6.3 milliseconds per pair.
+
+\heading{Integration reduced folding}
+With four stages, integration reduced folding from 0.372\% to below 0.001\% on MRI and from 0.421\% to 0.001\% on MNIST. The trade-off was a 15.7\% higher MRI MSE and a 2.7\% lower MNIST Dice relative to the standard cascade. Both differences exceeded the 2\% margin. We therefore selected \four{} at step 30,000 for MRI and step 9,000 for MNIST.
+
+\heading{Timing protocol}
+The eight training loops took about 40 minutes 26 seconds in total, excluding queue time, setup and final testing. We timed field prediction and image warping at batch size one on synthetic inputs of the corresponding size. After ten warm-up passes, we averaged 100 timed passes on an NVIDIA GeForce RTX 3090 and 50 on an AMD EPYC 7302 using four CPU threads. We repeated this benchmark during test evaluation. Timings exclude file loading.
+
+\reportpage{Task (a) \enspace / \enspace Brain MRI}{Brain MRI registration}
+The training file contains 1,657 samples. Each has a fixed slice followed by a moving slice, but only three fixed templates recur across all samples. We zero-padded the $100\times76$ images to $112\times80$ so both dimensions are divisible by 16.
+
+We held out 165 moving images for validation. We removed exact pixel duplicates across the training and validation pools, retaining 1,492 distinct training images. Each training draw assigned two different images to the moving and fixed roles at random. We sampled 1,000 ordered pairs from the held-out images, so both roles were unseen during fitting.
+
+We preserved the supplied order of the 40 test pairs. All share one new fixed template. We used the four foreground labels in the supplied test masks to measure alignment.
+
+\heading{Overlap and boundary error}
+\begin{minipage}{\linewidth}\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccc@{}}
+\toprule
+MRI test & Dice $\uparrow$ & HD (px) $\downarrow$ & HD95 (px) $\downarrow$ & Fold (\%) $\downarrow$\\
+\midrule
+Before & \pmv{0.641}{0.053} & \pmv{4.75}{0.82} & \pmv{2.52}{0.45} & --\\
+After & \pmv{0.787}{0.019} & \pmv{3.83}{0.87} & \pmv{1.62}{0.50} & \pmv{0.110}{0.119}\\
+\bottomrule
+\end{tabular*}
+\tablecap{MRI results across 40 pairs, reported as mean $\pm$ standard deviation. The selected model took 6.1 ms per pair on the GPU and 12.1 ms on the CPU.}
+\end{minipage}
+
+Dice measures overlap as $2|A\cap B|/(|A|+|B|)$ for corresponding mask regions. We pool nearest-boundary distances in both directions and report the maximum (HD) and 95th percentile (HD95) in pixels. We average over eligible labels within each pair and then over pairs. The baseline compares each original moving mask with the fixed mask.
+
+\begin{minipage}{\linewidth}\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccc@{}}
+\toprule
+MRI Dice & Label 1 & Label 2 & Label 3 & Label 4\\
+\midrule
+Before & \pmv{0.485}{0.028} & \pmv{0.690}{0.116} & \pmv{0.671}{0.030} & \pmv{0.719}{0.094}\\
+After & \pmv{0.607}{0.030} & \pmv{0.828}{0.031} & \pmv{0.808}{0.012} & \pmv{0.905}{0.023}\\
+\bottomrule
+\end{tabular*}
+\tablecap{Dice by foreground label. Label numbers follow the supplied masks.}
+\end{minipage}
+
+\heading{Interpretation and limits}
+Dice improved for every pair, with a mean paired gain of \pmv{0.146}{0.040}. Label 4 gained the most, while label 1 remained the hardest to align. HD fell for all 40 pairs. Although the mean folding rate was low, 34 pairs had at least one pixel with a negative Jacobian determinant.
+
+The split excludes exact training--validation duplicates. Without patient identifiers, we cannot rule out repeat scans of the same person. The shared test template also limits what these results establish about transfer to other templates or three-dimensional volumes.
+
+\reportpage{Task (a) \enspace / \enspace Examples}{MRI alignment and local folding}\figspacing
+The top row shows the fixed, moving and registered images followed by the deformation grid. Below are their masks and the Jacobian determinant map. Black contours mark folds. Each map uses its own color scale. The four MRI examples are evenly spaced in test order.
+
+\example[0.985]{brain_ex1}{\textbf{MRI pair 0.} Dice rose from 0.652 to 0.780. The warped mask follows the fixed central region more closely. Folds occupied 0.089\% of the grid.}
+\vfill
+\example[0.985]{brain_ex2}{\textbf{MRI pair 13.} Dice rose from 0.627 to 0.777. The black contour at the left of the Jacobian map marks a local fold. This pair had the highest folding rate in the MRI test set at 0.558\%.}
+
+\reportpage{Task (a) \enspace / \enspace Examples}{Similar overlap, different deformations}
+These two pairs reached nearly the same final Dice. The determinant maps show why overlap alone cannot establish whether the transformation preserves local orientation.
+
+\example[0.985]{brain_ex3}{\textbf{MRI pair 26.} Dice rose from 0.611 to 0.785. The grid bends around the middle of the slice, but no sampled grid point had a negative Jacobian determinant.}
+\vfill
+\example[0.985]{brain_ex4}{\textbf{MRI pair 39.} Dice rose from 0.608 to 0.779. Small regions of negative determinant covered 0.100\% of the grid, although final Dice differed from the previous example by only about 0.006.}
+
+\reportpage{Task (b) \enspace / \enspace Generalization}{Transfer from digits to sketches}\textspacing
+We split 187 affine-transformed MNIST images by digit, reserving 39 for testing. Of the 148 remaining images, 14 served as validation movers. Training used 1,700 ordered same-digit pairs from the other 134 images. The 191 validation pairs had held-out moving images, but their fixed partners could appear in training. We tested all 114 ordered same-digit pairs among the 39 test images.
+
+We applied the MNIST checkpoint unchanged to 100 QuickDraw sketches, sampling 500 ordered pairs within categories. We inverted the sketches to give bright strokes on a dark background. Both datasets use $64\times64$ images. Thresholding intensities above 0.5 gave the binary masks used for scoring.
+
+\begin{minipage}{\linewidth}\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcccc@{}}
+\toprule
+Domain & Stage & Dice $\uparrow$ & HD (px) $\downarrow$ & HD95 (px) $\downarrow$ & Fold (\%) $\downarrow$\\
+\midrule
+MNIST & Before & \pmv{0.646}{0.169} & \pmv{7.89}{3.97} & \pmv{5.34}{2.89} & --\\
+& After & \pmv{0.867}{0.073} & \pmv{4.17}{2.90} & \pmv{2.27}{1.75} & \pmv{0.503}{1.000}\\
+\midrule
+QuickDraw & Before & \pmv{0.344}{0.135} & \pmv{10.23}{4.54} & \pmv{6.92}{2.83} & --\\
+& After & \pmv{0.751}{0.104} & \pmv{6.35}{4.49} & \pmv{3.00}{2.70} & \pmv{0.722}{1.279}\\
+\bottomrule
+\end{tabular*}
+\tablecap{Mean $\pm$ standard deviation across pairs. Inference averaged 6.2 ms on the GPU for both domains. CPU times were 7.7 ms for MNIST and 7.4 ms for QuickDraw.}
+\end{minipage}
+
+\heading{How much alignment transferred?}
+Dice increased on all 114 digit pairs and all 500 sketch pairs. Sketches started with much lower overlap and gained more Dice in absolute terms. We measured the fraction of the initial gap to perfect overlap that registration closed as
+\[
+   \frac{\overline D_{\rm after}-\overline D_{\rm before}}{1-\overline D_{\rm before}}
+   = \begin{cases}62.5\% & \text{on MNIST},\\62.1\% & \text{on QuickDraw}.\end{cases}
+\]
+The fractions were similar, yet final sketch Dice still trailed digit Dice by 0.116.
+
+\begin{minipage}{\linewidth}\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+QuickDraw category & Pairs & Dice before & Dice after & Fold (\%)\\
+\midrule
+Circle & 30 & 0.358 & 0.837 & 0.234\\
+Envelope & 85 & 0.471 & 0.799 & 0.485\\
+Moon & 192 & 0.325 & 0.739 & 0.780\\
+T-shirt & 109 & 0.352 & 0.761 & 0.518\\
+Triangle & 84 & 0.247 & 0.689 & 1.267\\
+\bottomrule
+\end{tabular*}
+\tablecap{QuickDraw means by category. The overall score weights categories by their sampled pair counts. Individual images recur across pairs, so pair scores are statistically dependent.}
+\end{minipage}
+
+Circles had the highest final overlap. Triangles had the lowest and the most folding. HD decreased on 109 of 114 digit pairs and 472 of 500 sketch pairs. A higher Dice can therefore coexist with a boundary error that stays the same or gets worse.
+
+\reportpage{Task (b) \enspace / \enspace MNIST}{Registration within the training domain}\figspacing
+The model saw other instances of these digits during training. The lower row shows how the warped foreground follows the fixed digit. Both examples gained overlap without any sampled grid point folding.
+
+\example[0.985]{mnist_ex1}{\textbf{Digit 0.} Dice rose from 0.732 to 0.880. The transformed loop more closely matches the slant and width of the fixed zero. The inner opening remains visible.}
+\vfill
+\example[0.985]{mnist_ex2}{\textbf{Digit 3.} Dice rose from 0.674 to 0.913. The lower stroke extends toward the left, bringing the base of the moving three into closer agreement with the fixed digit.}
+
+\reportpage{Task (b) \enspace / \enspace QuickDraw}{Registration on unseen sketches}
+\example[0.77]{quickdraw_ex1}{\textbf{Envelope.} Dice rose from 0.553 to 0.853 and HD fell from 5.39 to 2.00 pixels. The outline aligns more closely without detected folding.}
+\vfill
+\example[0.77]{quickdraw_ex2}{\textbf{Moon.} Dice rose from 0.291 to 0.694 and HD fell from 15.26 to 9.43 pixels. The warped crescent still has an irregular inner edge. Folds covered 0.049\% of the grid.}
+
+\heading{Conclusion}
+Four stages improved validation accuracy at roughly four times the GPU latency of one stage. The selected models aligned MRI slices and transferred from digits to sketches in about 6 ms per pair on the GPU. The sketch results also show the limit of this transfer. Despite better overlap, 257 of 500 sketch pairs contained a fold, compared with 41 of 114 digit pairs. Applications that require local orientation preservation may favor integration despite its lower validation accuracy.
+
+\begingroup\small
+\renewcommand{\refname}{\normalsize Reference}
+\begin{thebibliography}{1}
+\bibitem{jia} X.~Jia, A.~Thorley, A.~Gomez, W.~Lu, D.~Kotecha, and J.~Duan.
+\emph{Fourier-Net+: Leveraging Band-Limited Representation for Efficient 3D Medical Image Registration}. \href{https://arxiv.org/abs/2307.02997}{arXiv:2307.02997}, 2023.
+\end{thebibliography}
+\endgroup
+\end{document}

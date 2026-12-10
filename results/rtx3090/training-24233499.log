@@ -1,0 +1,244 @@
+To execute the default application inside the container, run:
+apptainer run --nv $CONTAINERDIR/pytorch-2.9.0.sif
+
+This container is based on NGC 25.10
+https://docs.nvidia.com/deeplearning/frameworks/pytorch-release-notes/rel-25-10.html
+NVIDIA GeForce RTX 3090
+fnet self-check OK
+brain: 1492 distinct train images, 165 val images, 1000 val pairs, image size (112, 80), device cuda
+Fourier-Net+ 300,477 params
+step      1  loss 0.02992  sim 0.02992  smooth 0.0000  val_mse 0.03014  val_dice nan  val_negj 0.000%  3s
+step   1000  loss 0.02131  sim 0.02109  smooth 0.0225  val_mse 0.02194  val_dice nan  val_negj 0.081%  10s
+step   2000  loss 0.02138  sim 0.02110  smooth 0.0272  val_mse 0.01934  val_dice nan  val_negj 0.156%  16s
+step   3000  loss 0.01930  sim 0.01900  smooth 0.0297  val_mse 0.01848  val_dice nan  val_negj 0.190%  23s
+step   4000  loss 0.01905  sim 0.01871  smooth 0.0341  val_mse 0.01802  val_dice nan  val_negj 0.211%  29s
+step   5000  loss 0.01841  sim 0.01809  smooth 0.0325  val_mse 0.01740  val_dice nan  val_negj 0.278%  36s
+step   6000  loss 0.01610  sim 0.01578  smooth 0.0317  val_mse 0.01680  val_dice nan  val_negj 0.296%  42s
+step   7000  loss 0.01630  sim 0.01597  smooth 0.0326  val_mse 0.01643  val_dice nan  val_negj 0.307%  49s
+step   8000  loss 0.01644  sim 0.01606  smooth 0.0383  val_mse 0.01615  val_dice nan  val_negj 0.330%  55s
+step   9000  loss 0.01619  sim 0.01577  smooth 0.0415  val_mse 0.01594  val_dice nan  val_negj 0.373%  62s
+step  10000  loss 0.01722  sim 0.01678  smooth 0.0441  val_mse 0.01568  val_dice nan  val_negj 0.331%  68s
+step  11000  loss 0.01575  sim 0.01536  smooth 0.0388  val_mse 0.01552  val_dice nan  val_negj 0.356%  74s
+step  12000  loss 0.01553  sim 0.01516  smooth 0.0375  val_mse 0.01529  val_dice nan  val_negj 0.356%  81s
+step  13000  loss 0.01564  sim 0.01524  smooth 0.0403  val_mse 0.01521  val_dice nan  val_negj 0.362%  87s
+step  14000  loss 0.01518  sim 0.01481  smooth 0.0366  val_mse 0.01494  val_dice nan  val_negj 0.353%  94s
+step  15000  loss 0.01545  sim 0.01504  smooth 0.0402  val_mse 0.01480  val_dice nan  val_negj 0.376%  100s
+step  16000  loss 0.01515  sim 0.01478  smooth 0.0371  val_mse 0.01463  val_dice nan  val_negj 0.359%  107s
+step  17000  loss 0.01472  sim 0.01428  smooth 0.0442  val_mse 0.01445  val_dice nan  val_negj 0.405%  113s
+step  18000  loss 0.01515  sim 0.01466  smooth 0.0482  val_mse 0.01436  val_dice nan  val_negj 0.376%  120s
+step  19000  loss 0.01460  sim 0.01417  smooth 0.0425  val_mse 0.01418  val_dice nan  val_negj 0.396%  126s
+step  20000  loss 0.01376  sim 0.01333  smooth 0.0431  val_mse 0.01399  val_dice nan  val_negj 0.386%  133s
+step  21000  loss 0.01385  sim 0.01337  smooth 0.0478  val_mse 0.01383  val_dice nan  val_negj 0.359%  139s
+step  22000  loss 0.01417  sim 0.01374  smooth 0.0425  val_mse 0.01369  val_dice nan  val_negj 0.420%  146s
+step  23000  loss 0.01384  sim 0.01339  smooth 0.0448  val_mse 0.01361  val_dice nan  val_negj 0.434%  152s
+step  24000  loss 0.01387  sim 0.01339  smooth 0.0474  val_mse 0.01341  val_dice nan  val_negj 0.409%  159s
+step  25000  loss 0.01399  sim 0.01356  smooth 0.0430  val_mse 0.01332  val_dice nan  val_negj 0.416%  165s
+step  26000  loss 0.01402  sim 0.01358  smooth 0.0436  val_mse 0.01315  val_dice nan  val_negj 0.441%  172s
+step  27000  loss 0.01457  sim 0.01408  smooth 0.0490  val_mse 0.01307  val_dice nan  val_negj 0.442%  178s
+step  28000  loss 0.01360  sim 0.01310  smooth 0.0504  val_mse 0.01301  val_dice nan  val_negj 0.433%  184s
+step  29000  loss 0.01367  sim 0.01318  smooth 0.0490  val_mse 0.01286  val_dice nan  val_negj 0.433%  191s
+step  30000  loss 0.01298  sim 0.01249  smooth 0.0491  val_mse 0.01271  val_dice nan  val_negj 0.533%  197s
+done -> runs/sel_brain/cascades1
+mnist: 1700 train pairs, 191 val pairs, image size (64, 64), device cuda
+Fourier-Net+ 300,477 params
+step      1  loss 0.05289  sim 0.05289  smooth 0.0000  val_mse 0.04822  val_dice 0.6821  val_negj 0.000%  1s
+step   1000  loss 0.03046  sim 0.02996  smooth 0.0498  val_mse 0.02810  val_dice 0.7614  val_negj 0.380%  8s
+step   2000  loss 0.01455  sim 0.01362  smooth 0.0935  val_mse 0.01989  val_dice 0.8081  val_negj 1.580%  14s
+step   3000  loss 0.00938  sim 0.00899  smooth 0.0385  val_mse 0.01676  val_dice 0.8300  val_negj 1.244%  20s
+step   4000  loss 0.01419  sim 0.01337  smooth 0.0816  val_mse 0.01553  val_dice 0.8396  val_negj 1.402%  26s
+step   5000  loss 0.01584  sim 0.01467  smooth 0.1175  val_mse 0.01472  val_dice 0.8420  val_negj 1.430%  32s
+step   6000  loss 0.01307  sim 0.01235  smooth 0.0721  val_mse 0.01410  val_dice 0.8476  val_negj 1.485%  38s
+step   7000  loss 0.01172  sim 0.01059  smooth 0.1134  val_mse 0.01374  val_dice 0.8496  val_negj 1.541%  45s
+step   8000  loss 0.01279  sim 0.01168  smooth 0.1116  val_mse 0.01341  val_dice 0.8534  val_negj 1.482%  51s
+step   9000  loss 0.00776  sim 0.00708  smooth 0.0680  val_mse 0.01291  val_dice 0.8572  val_negj 1.424%  57s
+step  10000  loss 0.01582  sim 0.01422  smooth 0.1597  val_mse 0.01260  val_dice 0.8561  val_negj 1.551%  64s
+done -> runs/sel_mnist/cascades1
+brain: 1492 distinct train images, 165 val images, 1000 val pairs, image size (112, 80), device cuda
+Diff-Fourier-Net+ 300,477 params
+step      1  loss 0.02992  sim 0.02992  smooth 0.0000  val_mse 0.03014  val_dice nan  val_negj 0.000%  1s
+step   1000  loss 0.02141  sim 0.02118  smooth 0.0230  val_mse 0.02213  val_dice nan  val_negj 0.000%  10s
+step   2000  loss 0.02130  sim 0.02099  smooth 0.0309  val_mse 0.01931  val_dice nan  val_negj 0.000%  18s
+step   3000  loss 0.01917  sim 0.01882  smooth 0.0348  val_mse 0.01846  val_dice nan  val_negj 0.000%  27s
+step   4000  loss 0.01886  sim 0.01848  smooth 0.0383  val_mse 0.01771  val_dice nan  val_negj 0.000%  35s
+step   5000  loss 0.01832  sim 0.01795  smooth 0.0371  val_mse 0.01713  val_dice nan  val_negj 0.000%  44s
+step   6000  loss 0.01595  sim 0.01560  smooth 0.0345  val_mse 0.01659  val_dice nan  val_negj 0.000%  52s
+step   7000  loss 0.01580  sim 0.01542  smooth 0.0379  val_mse 0.01615  val_dice nan  val_negj 0.000%  61s
+step   8000  loss 0.01615  sim 0.01571  smooth 0.0438  val_mse 0.01576  val_dice nan  val_negj 0.000%  69s
+step   9000  loss 0.01591  sim 0.01546  smooth 0.0453  val_mse 0.01554  val_dice nan  val_negj 0.000%  78s
+step  10000  loss 0.01656  sim 0.01607  smooth 0.0482  val_mse 0.01537  val_dice nan  val_negj 0.000%  86s
+step  11000  loss 0.01524  sim 0.01480  smooth 0.0436  val_mse 0.01525  val_dice nan  val_negj 0.000%  95s
+step  12000  loss 0.01531  sim 0.01489  smooth 0.0420  val_mse 0.01488  val_dice nan  val_negj 0.000%  103s
+step  13000  loss 0.01534  sim 0.01488  smooth 0.0458  val_mse 0.01477  val_dice nan  val_negj 0.000%  111s
+step  14000  loss 0.01485  sim 0.01443  smooth 0.0421  val_mse 0.01445  val_dice nan  val_negj 0.000%  120s
+step  15000  loss 0.01504  sim 0.01460  smooth 0.0442  val_mse 0.01437  val_dice nan  val_negj 0.000%  128s
+step  16000  loss 0.01464  sim 0.01423  smooth 0.0410  val_mse 0.01414  val_dice nan  val_negj 0.000%  137s
+step  17000  loss 0.01430  sim 0.01383  smooth 0.0469  val_mse 0.01393  val_dice nan  val_negj 0.000%  145s
+step  18000  loss 0.01463  sim 0.01410  smooth 0.0533  val_mse 0.01382  val_dice nan  val_negj 0.000%  154s
+step  19000  loss 0.01394  sim 0.01347  smooth 0.0467  val_mse 0.01365  val_dice nan  val_negj 0.000%  162s
+step  20000  loss 0.01341  sim 0.01291  smooth 0.0498  val_mse 0.01348  val_dice nan  val_negj 0.000%  171s
+step  21000  loss 0.01357  sim 0.01303  smooth 0.0540  val_mse 0.01336  val_dice nan  val_negj 0.000%  179s
+step  22000  loss 0.01388  sim 0.01340  smooth 0.0486  val_mse 0.01325  val_dice nan  val_negj 0.000%  188s
+step  23000  loss 0.01321  sim 0.01270  smooth 0.0506  val_mse 0.01309  val_dice nan  val_negj 0.000%  196s
+step  24000  loss 0.01339  sim 0.01284  smooth 0.0551  val_mse 0.01292  val_dice nan  val_negj 0.000%  205s
+step  25000  loss 0.01358  sim 0.01309  smooth 0.0492  val_mse 0.01283  val_dice nan  val_negj 0.000%  213s
+step  26000  loss 0.01363  sim 0.01311  smooth 0.0520  val_mse 0.01269  val_dice nan  val_negj 0.000%  222s
+step  27000  loss 0.01410  sim 0.01351  smooth 0.0588  val_mse 0.01259  val_dice nan  val_negj 0.000%  230s
+step  28000  loss 0.01337  sim 0.01280  smooth 0.0568  val_mse 0.01245  val_dice nan  val_negj 0.000%  239s
+step  29000  loss 0.01327  sim 0.01270  smooth 0.0570  val_mse 0.01251  val_dice nan  val_negj 0.000%  247s
+step  30000  loss 0.01267  sim 0.01212  smooth 0.0553  val_mse 0.01231  val_dice nan  val_negj 0.000%  256s
+done -> runs/sel_brain/cascades1diff
+mnist: 1700 train pairs, 191 val pairs, image size (64, 64), device cuda
+Diff-Fourier-Net+ 300,477 params
+step      1  loss 0.05289  sim 0.05289  smooth 0.0000  val_mse 0.04822  val_dice 0.6821  val_negj 0.000%  2s
+step   1000  loss 0.03044  sim 0.02989  smooth 0.0555  val_mse 0.02807  val_dice 0.7609  val_negj 0.000%  11s
+step   2000  loss 0.01427  sim 0.01324  smooth 0.1033  val_mse 0.01906  val_dice 0.8108  val_negj 0.000%  19s
+step   3000  loss 0.00904  sim 0.00859  smooth 0.0454  val_mse 0.01588  val_dice 0.8309  val_negj 0.000%  27s
+step   4000  loss 0.01350  sim 0.01263  smooth 0.0870  val_mse 0.01451  val_dice 0.8424  val_negj 0.000%  35s
+step   5000  loss 0.01555  sim 0.01426  smooth 0.1290  val_mse 0.01385  val_dice 0.8454  val_negj 0.001%  43s
+step   6000  loss 0.01288  sim 0.01204  smooth 0.0843  val_mse 0.01315  val_dice 0.8524  val_negj 0.000%  52s
+step   7000  loss 0.01237  sim 0.01101  smooth 0.1366  val_mse 0.01256  val_dice 0.8546  val_negj 0.001%  60s
+step   8000  loss 0.01216  sim 0.01083  smooth 0.1331  val_mse 0.01216  val_dice 0.8586  val_negj 0.001%  68s
+step   9000  loss 0.00759  sim 0.00679  smooth 0.0795  val_mse 0.01192  val_dice 0.8605  val_negj 0.000%  76s
+step  10000  loss 0.01606  sim 0.01415  smooth 0.1910  val_mse 0.01155  val_dice 0.8620  val_negj 0.001%  84s
+done -> runs/sel_mnist/cascades1diff
+brain: 1492 distinct train images, 165 val images, 1000 val pairs, image size (112, 80), device cuda
+4xFourier-Net+ 1,201,908 params
+step      1  loss 0.02982  sim 0.02982  smooth 0.0000  val_mse 0.02997  val_dice nan  val_negj 0.000%  1s
+step   1000  loss 0.01895  sim 0.01840  smooth 0.0552  val_mse 0.01848  val_dice nan  val_negj 0.147%  23s
+step   2000  loss 0.01741  sim 0.01671  smooth 0.0702  val_mse 0.01565  val_dice nan  val_negj 0.313%  44s
+step   3000  loss 0.01554  sim 0.01487  smooth 0.0669  val_mse 0.01437  val_dice nan  val_negj 0.357%  66s
+step   4000  loss 0.01463  sim 0.01387  smooth 0.0764  val_mse 0.01328  val_dice nan  val_negj 0.372%  87s
+step   5000  loss 0.01377  sim 0.01299  smooth 0.0787  val_mse 0.01245  val_dice nan  val_negj 0.348%  108s
+step   6000  loss 0.01192  sim 0.01124  smooth 0.0679  val_mse 0.01180  val_dice nan  val_negj 0.309%  130s
+step   7000  loss 0.01178  sim 0.01107  smooth 0.0714  val_mse 0.01130  val_dice nan  val_negj 0.343%  151s
+step   8000  loss 0.01131  sim 0.01053  smooth 0.0782  val_mse 0.01091  val_dice nan  val_negj 0.278%  172s
+step   9000  loss 0.01136  sim 0.01058  smooth 0.0786  val_mse 0.01048  val_dice nan  val_negj 0.290%  193s
+step  10000  loss 0.01172  sim 0.01082  smooth 0.0899  val_mse 0.01020  val_dice nan  val_negj 0.314%  214s
+step  11000  loss 0.01068  sim 0.00990  smooth 0.0781  val_mse 0.00996  val_dice nan  val_negj 0.312%  236s
+step  12000  loss 0.01093  sim 0.01015  smooth 0.0782  val_mse 0.00973  val_dice nan  val_negj 0.312%  257s
+step  13000  loss 0.01031  sim 0.00944  smooth 0.0870  val_mse 0.00942  val_dice nan  val_negj 0.328%  278s
+step  14000  loss 0.01003  sim 0.00923  smooth 0.0801  val_mse 0.00925  val_dice nan  val_negj 0.321%  300s
+step  15000  loss 0.00988  sim 0.00901  smooth 0.0874  val_mse 0.00903  val_dice nan  val_negj 0.326%  322s
+step  16000  loss 0.00982  sim 0.00900  smooth 0.0823  val_mse 0.00887  val_dice nan  val_negj 0.297%  344s
+step  17000  loss 0.00959  sim 0.00865  smooth 0.0931  val_mse 0.00871  val_dice nan  val_negj 0.349%  366s
+step  18000  loss 0.00989  sim 0.00899  smooth 0.0903  val_mse 0.00855  val_dice nan  val_negj 0.347%  388s
+step  19000  loss 0.00935  sim 0.00845  smooth 0.0903  val_mse 0.00841  val_dice nan  val_negj 0.327%  409s
+step  20000  loss 0.00877  sim 0.00785  smooth 0.0923  val_mse 0.00833  val_dice nan  val_negj 0.354%  431s
+step  21000  loss 0.00895  sim 0.00796  smooth 0.0992  val_mse 0.00815  val_dice nan  val_negj 0.436%  452s
+step  22000  loss 0.00902  sim 0.00810  smooth 0.0919  val_mse 0.00802  val_dice nan  val_negj 0.324%  473s
+step  23000  loss 0.00909  sim 0.00815  smooth 0.0940  val_mse 0.00794  val_dice nan  val_negj 0.330%  495s
+step  24000  loss 0.00891  sim 0.00791  smooth 0.1001  val_mse 0.00785  val_dice nan  val_negj 0.330%  516s
+step  25000  loss 0.00881  sim 0.00783  smooth 0.0978  val_mse 0.00772  val_dice nan  val_negj 0.379%  537s
+step  26000  loss 0.00870  sim 0.00769  smooth 0.1000  val_mse 0.00768  val_dice nan  val_negj 0.328%  558s
+step  27000  loss 0.00931  sim 0.00827  smooth 0.1044  val_mse 0.00761  val_dice nan  val_negj 0.313%  580s
+step  28000  loss 0.00863  sim 0.00766  smooth 0.0969  val_mse 0.00754  val_dice nan  val_negj 0.342%  601s
+step  29000  loss 0.00880  sim 0.00782  smooth 0.0982  val_mse 0.00744  val_dice nan  val_negj 0.371%  622s
+step  30000  loss 0.00800  sim 0.00703  smooth 0.0970  val_mse 0.00736  val_dice nan  val_negj 0.372%  644s
+done -> runs/sel_brain/cascades4
+mnist: 1700 train pairs, 191 val pairs, image size (64, 64), device cuda
+4xFourier-Net+ 1,201,908 params
+step      1  loss 0.05291  sim 0.05291  smooth 0.0000  val_mse 0.04813  val_dice 0.6821  val_negj 0.000%  3s
+step   1000  loss 0.01770  sim 0.01689  smooth 0.0808  val_mse 0.01695  val_dice 0.8215  val_negj 0.422%  25s
+step   2000  loss 0.00710  sim 0.00633  smooth 0.0773  val_mse 0.01078  val_dice 0.8637  val_negj 0.538%  47s
+step   3000  loss 0.00520  sim 0.00476  smooth 0.0439  val_mse 0.00856  val_dice 0.8798  val_negj 0.290%  69s
+step   4000  loss 0.00590  sim 0.00497  smooth 0.0935  val_mse 0.00709  val_dice 0.8910  val_negj 0.419%  91s
+step   5000  loss 0.00601  sim 0.00479  smooth 0.1229  val_mse 0.00606  val_dice 0.8984  val_negj 0.405%  113s
+step   6000  loss 0.00526  sim 0.00445  smooth 0.0806  val_mse 0.00570  val_dice 0.9017  val_negj 0.449%  135s
+step   7000  loss 0.00379  sim 0.00279  smooth 0.0996  val_mse 0.00527  val_dice 0.9065  val_negj 0.383%  157s
+step   8000  loss 0.00425  sim 0.00307  smooth 0.1187  val_mse 0.00495  val_dice 0.9096  val_negj 0.398%  179s
+step   9000  loss 0.00259  sim 0.00200  smooth 0.0596  val_mse 0.00482  val_dice 0.9103  val_negj 0.421%  200s
+step  10000  loss 0.00426  sim 0.00276  smooth 0.1492  val_mse 0.00489  val_dice 0.9116  val_negj 0.373%  221s
+done -> runs/sel_mnist/cascades4
+brain: 1492 distinct train images, 165 val images, 1000 val pairs, image size (112, 80), device cuda
+Diff-4xFourier-Net+ 1,201,908 params
+step      1  loss 0.02982  sim 0.02982  smooth 0.0000  val_mse 0.02997  val_dice nan  val_negj 0.000%  1s
+step   1000  loss 0.01951  sim 0.01903  smooth 0.0485  val_mse 0.01915  val_dice nan  val_negj 0.000%  26s
+step   2000  loss 0.01796  sim 0.01729  smooth 0.0664  val_mse 0.01644  val_dice nan  val_negj 0.000%  50s
+step   3000  loss 0.01599  sim 0.01541  smooth 0.0580  val_mse 0.01504  val_dice nan  val_negj 0.000%  74s
+step   4000  loss 0.01469  sim 0.01409  smooth 0.0600  val_mse 0.01354  val_dice nan  val_negj 0.000%  98s
+step   5000  loss 0.01346  sim 0.01288  smooth 0.0581  val_mse 0.01253  val_dice nan  val_negj 0.000%  122s
+step   6000  loss 0.01176  sim 0.01123  smooth 0.0528  val_mse 0.01196  val_dice nan  val_negj 0.000%  147s
+step   7000  loss 0.01176  sim 0.01117  smooth 0.0592  val_mse 0.01152  val_dice nan  val_negj 0.000%  171s
+step   8000  loss 0.01159  sim 0.01094  smooth 0.0650  val_mse 0.01128  val_dice nan  val_negj 0.000%  195s
+step   9000  loss 0.01126  sim 0.01064  smooth 0.0613  val_mse 0.01094  val_dice nan  val_negj 0.000%  219s
+step  10000  loss 0.01181  sim 0.01110  smooth 0.0713  val_mse 0.01067  val_dice nan  val_negj 0.000%  244s
+step  11000  loss 0.01082  sim 0.01018  smooth 0.0643  val_mse 0.01042  val_dice nan  val_negj 0.000%  268s
+step  12000  loss 0.01103  sim 0.01041  smooth 0.0618  val_mse 0.01023  val_dice nan  val_negj 0.000%  292s
+step  13000  loss 0.01075  sim 0.01005  smooth 0.0694  val_mse 0.01006  val_dice nan  val_negj 0.000%  316s
+step  14000  loss 0.01057  sim 0.00992  smooth 0.0652  val_mse 0.00988  val_dice nan  val_negj 0.000%  341s
+step  15000  loss 0.01047  sim 0.00977  smooth 0.0706  val_mse 0.00975  val_dice nan  val_negj 0.000%  365s
+step  16000  loss 0.01005  sim 0.00941  smooth 0.0643  val_mse 0.00962  val_dice nan  val_negj 0.000%  389s
+step  17000  loss 0.01025  sim 0.00950  smooth 0.0749  val_mse 0.00951  val_dice nan  val_negj 0.000%  413s
+step  18000  loss 0.01049  sim 0.00971  smooth 0.0778  val_mse 0.00940  val_dice nan  val_negj 0.000%  438s
+step  19000  loss 0.01002  sim 0.00929  smooth 0.0736  val_mse 0.00931  val_dice nan  val_negj 0.000%  462s
+step  20000  loss 0.00949  sim 0.00878  smooth 0.0707  val_mse 0.00922  val_dice nan  val_negj 0.000%  486s
+step  21000  loss 0.00979  sim 0.00893  smooth 0.0861  val_mse 0.00908  val_dice nan  val_negj 0.000%  510s
+step  22000  loss 0.00979  sim 0.00907  smooth 0.0717  val_mse 0.00906  val_dice nan  val_negj 0.000%  535s
+step  23000  loss 0.00954  sim 0.00880  smooth 0.0740  val_mse 0.00896  val_dice nan  val_negj 0.000%  559s
+step  24000  loss 0.00981  sim 0.00896  smooth 0.0845  val_mse 0.00892  val_dice nan  val_negj 0.000%  583s
+step  25000  loss 0.00960  sim 0.00885  smooth 0.0747  val_mse 0.00882  val_dice nan  val_negj 0.000%  607s
+step  26000  loss 0.00940  sim 0.00860  smooth 0.0793  val_mse 0.00876  val_dice nan  val_negj 0.000%  632s
+step  27000  loss 0.01025  sim 0.00939  smooth 0.0858  val_mse 0.00865  val_dice nan  val_negj 0.000%  656s
+step  28000  loss 0.00954  sim 0.00876  smooth 0.0773  val_mse 0.00866  val_dice nan  val_negj 0.000%  680s
+step  29000  loss 0.00971  sim 0.00895  smooth 0.0769  val_mse 0.00861  val_dice nan  val_negj 0.000%  704s
+step  30000  loss 0.00905  sim 0.00825  smooth 0.0800  val_mse 0.00852  val_dice nan  val_negj 0.000%  728s
+done -> runs/sel_brain/cascades4diff
+mnist: 1700 train pairs, 191 val pairs, image size (64, 64), device cuda
+Diff-4xFourier-Net+ 1,201,908 params
+step      1  loss 0.05291  sim 0.05291  smooth 0.0000  val_mse 0.04813  val_dice 0.6821  val_negj 0.000%  2s
+step   1000  loss 0.02083  sim 0.01989  smooth 0.0944  val_mse 0.01845  val_dice 0.8126  val_negj 0.001%  25s
+step   2000  loss 0.00866  sim 0.00783  smooth 0.0833  val_mse 0.01224  val_dice 0.8533  val_negj 0.000%  49s
+step   3000  loss 0.00551  sim 0.00504  smooth 0.0470  val_mse 0.01070  val_dice 0.8662  val_negj 0.000%  73s
+step   4000  loss 0.00819  sim 0.00737  smooth 0.0819  val_mse 0.01021  val_dice 0.8724  val_negj 0.001%  96s
+step   5000  loss 0.01030  sim 0.00899  smooth 0.1312  val_mse 0.00986  val_dice 0.8730  val_negj 0.001%  119s
+step   6000  loss 0.00753  sim 0.00667  smooth 0.0860  val_mse 0.00927  val_dice 0.8771  val_negj 0.001%  142s
+step   7000  loss 0.00645  sim 0.00528  smooth 0.1171  val_mse 0.00913  val_dice 0.8790  val_negj 0.001%  164s
+step   8000  loss 0.00626  sim 0.00499  smooth 0.1267  val_mse 0.00889  val_dice 0.8797  val_negj 0.001%  187s
+step   9000  loss 0.00419  sim 0.00349  smooth 0.0699  val_mse 0.00881  val_dice 0.8822  val_negj 0.001%  210s
+step  10000  loss 0.00803  sim 0.00621  smooth 0.1818  val_mse 0.00846  val_dice 0.8854  val_negj 0.001%  232s
+done -> runs/sel_mnist/cascades4diff
+Variant selection on the validation set: brain MRI | primary metric: MSE
+Variant                     MSE             Jacobian<0 (%)  GPU (s)         CPU (s)         
+Fourier-Net+                0.01271         0.533           0.0016          0.0030          
+Diff-Fourier-Net+           0.01231         0.000           0.0024          0.0042          
+4xFourier-Net+              0.00736         0.372           0.0063          0.0120          
+Diff-4xFourier-Net+         0.00852         0.000           0.0071          0.0132          
+Selected: 4xFourier-Net+
+GPU = NVIDIA GeForce RTX 3090, CPU = AMD EPYC 7302 16-Core Processor, 4 threads
+
+
+Variant selection on the validation set: MNIST | primary metric: Dice
+Variant                     MSE             Dice            Jacobian<0 (%)  GPU (s)         CPU (s)         
+Fourier-Net+                0.01260         0.8561          1.551           0.0016          0.0019          
+Diff-Fourier-Net+           0.01155         0.8620          0.001           0.0024          0.0027          
+4xFourier-Net+              0.00482         0.9103          0.421           0.0062          0.0075          
+Diff-4xFourier-Net+         0.00846         0.8854          0.001           0.0070          0.0084          
+Selected: 4xFourier-Net+
+GPU = NVIDIA GeForce RTX 3090, CPU = AMD EPYC 7302 16-Core Processor, 4 threads
+
+
+Task (a): brain MRI test | 4xFourier-Net+ | 40 pairs | masks: ground-truth masks
+                     Dice            HD (px)         HD95 (px)       Jacobian<0 (%)  GPU (s)  CPU (s)
+Before registration  0.641 ± 0.053   4.75 ± 0.82     2.52 ± 0.45     -               -        -
+After registration   0.787 ± 0.019   3.83 ± 0.87     1.62 ± 0.50     0.110 ± 0.119   0.0061   0.0121
+
+Dice per label       label 1         label 2         label 3         label 4         
+Before registration  0.485 ± 0.028   0.690 ± 0.116   0.671 ± 0.030   0.719 ± 0.094   
+After registration   0.607 ± 0.030   0.828 ± 0.031   0.808 ± 0.012   0.905 ± 0.023   
+
+
+saved -> runs/sel_brain/cascades4/eval_brain
+Task (b): MNIST test (seen domain) | 4xFourier-Net+ | 114 pairs | masks: thresholded foreground (>0.5)
+                     Dice            HD (px)         HD95 (px)       Jacobian<0 (%)  GPU (s)  CPU (s)
+Before registration  0.646 ± 0.169   7.89 ± 3.97     5.34 ± 2.89     -               -        -
+After registration   0.867 ± 0.073   4.17 ± 2.90     2.27 ± 1.75     0.503 ± 1.000   0.0062   0.0077
+
+
+saved -> runs/sel_mnist/cascades4/eval_mnist
+Task (b): QuickDraw (unseen domain) | 4xFourier-Net+ | 500 pairs | masks: thresholded foreground (>0.5)
+                     Dice            HD (px)         HD95 (px)       Jacobian<0 (%)  GPU (s)  CPU (s)
+Before registration  0.344 ± 0.135   10.23 ± 4.54    6.92 ± 2.83     -               -        -
+After registration   0.751 ± 0.104   6.35 ± 4.49     3.00 ± 2.70     0.722 ± 1.279   0.0062   0.0074
+
+
+saved -> runs/sel_mnist/cascades4/eval_quickdraw
