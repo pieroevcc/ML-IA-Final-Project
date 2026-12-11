@@ -2,21 +2,21 @@
 
 [Final report (PDF)](Image_Analysis_Final_Report.pdf) · [LaTeX source](Image_Analysis_Final_Report.tex) · [Report figures](figures/) · [Training and evaluation code](code/)
 
-The report uses the [RTX 3090 experiment](results/rtx3090/) trained on Rivanna with [this code revision](https://github.com/pieroevcc/ML-IA-Final-Project/tree/f3e06abdb513fc03795a7999c642d206abb3da24/code). The original [runs directory](runs/) contains earlier experiments. Use the files linked below to check the report.
+The report uses the team's primary RTX 3090 run on Rivanna. The [evaluation tables](runs/output.txt), per-pair scores, and selected checkpoints are in [runs](runs/).
 
 | Test set | Pairs | Mean Dice before | Mean Dice after | Mean folding | Per-pair scores and examples |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Brain MRI | 40 | 0.641 | 0.787 | 0.110% | [MRI](results/rtx3090/runs/sel_brain/cascades4/eval_brain/) |
-| MNIST | 114 | 0.646 | 0.867 | 0.503% | [MNIST](results/rtx3090/runs/sel_mnist/cascades4/eval_mnist/) |
-| QuickDraw | 500 | 0.344 | 0.751 | 0.722% | [QuickDraw](results/rtx3090/runs/sel_mnist/cascades4/eval_quickdraw/) |
+| Brain MRI | 40 | 0.641 | 0.789 | 0.150% | [MRI](runs/sel_brain/cascades4/eval_brain/) |
+| MNIST | 114 | 0.646 | 0.874 | 0.591% | [MNIST](runs/sel_mnist/cascades4/eval_mnist/) |
+| QuickDraw | 500 | 0.344 | 0.741 | 0.882% | [QuickDraw](runs/sel_mnist/cascades4/eval_quickdraw/) |
 
 ## Experiment records
 
-- The [selection and test tables](results/rtx3090/runs/output.txt) give inference times in seconds per pair. The report converts them to milliseconds.
-- The [training log](results/rtx3090/training-24233499.log) records all eight runs. MRI validation Dice is unavailable because the training file has no segmentation masks.
-- Each of the four variants under [MRI](results/rtx3090/runs/sel_brain/) and [MNIST](results/rtx3090/runs/sel_mnist/) has its own best checkpoint. The selected four-stage models reached their lowest validation MSE at step 30,000 for MRI and 9,000 for MNIST. QuickDraw uses the MNIST checkpoint unchanged.
-- The paths in both winner files are relative to [the experiment directory](results/rtx3090/). The report uses all four MRI examples, MNIST examples 1 and 2, and QuickDraw examples 1 and 3. All twelve generated examples are in the evaluation directories.
-- The original course datasets are required to rerun the [training and evaluation pipeline](code/README.md). The report and archived metrics can be read without them. The experiment used one RTX 3090, four CPU threads and the UVA PyTorch 2.9.0 container. The scheduler defaults in the general job script differ from this allocation.
+- The report and the archived tables give inference times in seconds per pair.
+- Both tasks selected the four-stage Fourier-Net+ model. The selected checkpoints are available for [MRI](runs/sel_brain/cascades4/best.pt) and [MNIST](runs/sel_mnist/cascades4/best.pt). QuickDraw uses the MNIST checkpoint without fine-tuning.
+- The report shows four MRI examples, MNIST examples 1 and 2, and QuickDraw examples 1 and 3. All twelve examples are available in the evaluation directories linked above.
+- The [independent RTX 3090 rerun](results/rtx3090/) includes its own [metrics](results/rtx3090/runs/output.txt) and [training log](results/rtx3090/training-24233499.log).
+- The [testing and training instructions](code/README.md) describe how to arrange the original course datasets and checkpoints for Rivanna.
 
 ## Build the report
 
