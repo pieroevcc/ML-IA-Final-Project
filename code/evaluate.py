@@ -21,13 +21,15 @@ import fnet
 p = argparse.ArgumentParser()
 p.add_argument("--ckpt", required=True)
 p.add_argument("--dataset", choices=["brain", "mnist", "quickdraw"], required=True)
+p.add_argument("--output-dir", help="Save the summary, CSV, and figures here")
+p.add_argument("--no-show", action="store_true", help="Save figures without opening the image viewer")
 a = p.parse_args()
 N_PAIRS = 500
 
 dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 model, ck = fnet.load_model(a.ckpt, dev)
 gpu_s, cpu_s = fnet.inference_time(model, ck["H"], ck["W"])
-out = os.path.join(os.path.dirname(a.ckpt), f"eval_{a.dataset}")
+out = a.output_dir or os.path.join(os.path.dirname(a.ckpt), f"eval_{a.dataset}")
 os.makedirs(out, exist_ok=True)
 
 imgs, segs, pairs, names = fnet.load(a.dataset, "test")
@@ -89,7 +91,9 @@ if len(labels) > 1:
               lab_row.format("Before registration", *[ms(f"dice_before_label{lab}", 3) for lab in labels]),
               lab_row.format("After registration", *[ms(f"dice_label{lab}", 3) for lab in labels])]
 text = "\n".join(lines) + "\n\n"
-with open("runs/output.txt", "a", encoding="utf-8") as f:
+summary_path = os.path.join(out, "summary.txt") if a.output_dir else "runs/output.txt"
+summary_mode = "w" if a.output_dir else "a"
+with open(summary_path, summary_mode, encoding="utf-8") as f:
     f.write(text)
 print(text)
 
@@ -147,5 +151,6 @@ for n, (i, j, wimg, flow, jd, wseg) in enumerate(keep):
     fig.savefig(path, dpi=150)
     plt.close(fig)
     print("figure ->", path)
-    show(path)
+    if not a.no_show:
+        show(path)
 print("saved ->", out)

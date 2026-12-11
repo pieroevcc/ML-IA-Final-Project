@@ -1,65 +1,46 @@
-# MLIA Final Project: Fourier-Net+ registration
+# Fourier-Net+ training and evaluation
 
-Team: Piero Evangelista, Sidharth Dusanapudi, Ashish Sunkurapalli, Vikhyaath Ale
+See the [main README](../README.md#run-inference-locally) for the data layout and local macOS and Windows commands. From a GitHub checkout, `code/` and `runs/` are both at the repository root. The inference commands use the two selected checkpoints from the team's primary run in `runs/`.
 
-We train the 2D Fourier-Net+ of Jia et al. (arXiv:2307.02997, code: github.com/xi-jia/Fourier-Net) on brain MRI (task a) and on MNIST, then test it on unseen Google QuickDraw sketches (task b).
+| File | Purpose |
+| --- | --- |
+| `fnet.py` | Model, loaders, warping, metrics, and a synthetic self-check |
+| `evaluate.py` | Evaluate one checkpoint and save metrics and figures |
+| `test.slurm` | Evaluate the selected checkpoints on Rivanna |
+| `train.py` | Train one model variant |
+| `select_variant.py` | Compare checkpoints using validation scores |
+| `job.slurm` | Train, select, and evaluate all variants |
 
-## Contents
-```
-README.md                     this file
-report.pdf                    final report
-code/
-  fnet.py                     model (all 4 variants), data loaders, metrics, timing; `python fnet.py` self-checks
-  train.py                    unsupervised training of one variant; saves best.pt by validation MSE
-  select_variant.py           picks one variant per task on the validation set; writes winner.txt
-  evaluate.py                 test metrics, per_pair.csv and 4 example figures for one checkpoint
-  test.slurm                  TESTING ONLY: self-check + evaluation with the trained checkpoints
-  job.slurm                   FULL PIPELINE: self-check, train 8 models, select, evaluate
-  runs/
-    output.txt                our results: variant selection, task (a) and task (b) tables
-    sel_brain/, sel_mnist/    trained checkpoints of the 4 variants per task, winner.txt, test outputs
-BrainMRI-Classification-Registration/   provided brain TEST files (40 pairs with masks)
-Registration-GoogleDraw+MNIST/          provided MNIST and Google QuickDraw images
-```
-The selected model is 4xFourier-Net+ for both tasks: `code/runs/sel_brain/cascades4/best.pt` and `code/runs/sel_mnist/cascades4/best.pt`.
+## Run inference on Rivanna
 
-## Setup on Rivanna (one time)
-Keep this folder's layout: `code/` must sit next to the two data folders.
-```bash
+Extract the project ZIP on Rivanna and add the course test datasets using the [layout in the main README](../README.md#get-the-repository-and-data). Submit from the directory containing `Image_Analysis_Final_Report.pdf`, `code/`, and `runs/`.
+
+Create the `fnet` environment once if needed:
+
+```sh
 module load miniforge
-conda create -n fnet python=3.11 -y
-source activate fnet
-pip install torch numpy scipy matplotlib pillow
+conda create -y -n fnet python=3.11 pip
+conda run -n fnet python -m pip install torch numpy scipy matplotlib pillow
 ```
-Tested with torch 2.12, numpy 2.4, scipy 1.17, pillow 12.2, matplotlib 3.11.
 
-## Run the tests
-```bash
-cd code
-allocations                          # shows your allocation name
-sbatch -A <allocation> test.slurm
-tail -f test-*.out
+Use your allocation name in place of `YOUR_ALLOCATION`:
+
+```sh
+allocations
+sbatch -A YOUR_ALLOCATION code/test.slurm
 ```
-The job prints `fnet self-check OK`, then the before/after tables for the brain test set, the MNIST test set and QuickDraw. They are also appended to `runs/output.txt`, below our original results, and should match them relatively close. Each evaluation also rewrites `per_pair.csv` and `example_1..4.png` in `runs/sel_*/cascades4/eval_*/`.
 
-Without Slurm, the same tests run from `code/` on any machine, on GPU or CPU:
-```bash
-python fnet.py
-python evaluate.py --ckpt runs/sel_brain/cascades4/best.pt --dataset brain
-python evaluate.py --ckpt runs/sel_mnist/cascades4/best.pt --dataset mnist
-python evaluate.py --ckpt runs/sel_mnist/cascades4/best.pt --dataset quickdraw
+The job prints its ID. Replace `JOB_ID` with that number to check the log and generated results:
+
+```sh
+tail -f test-JOB_ID.out
+ls inference-results/rivanna-JOB_ID/
 ```
-Each command prints the path of its 4 example figures and, on a machine with a screen, opens them in the default image viewer. Inside a Slurm job they are only saved.
 
-## Rerun the model selection
-The 4 trained variants per task are in `runs/sel_brain/` and `runs/sel_mnist/`, and each checkpoint stores its validation scores, so selection needs no retraining or training data. From `code/`:
-```bash
-python select_variant.py runs/sel_brain
-python select_variant.py runs/sel_mnist
-```
-Each command prints the validation table, applies the rule from the report, appends the table to `runs/output.txt` and rewrites `winner.txt`; both should select 4xFourier-Net+. It also re-times every variant, so run it on a GPU node for GPU times; on a CPU-only machine the GPU column is `nan`.
+The job evaluates MRI, MNIST, and QuickDraw. The log includes the synthetic self-check and before-and-after metrics. Each dataset has a summary, per-pair CSV, and four registration figures in its own subfolder.
 
-## Notes
-- Brain test pairs: slice 1 of each pair is the fixed image and slice 2 the moving image; all 40 share one fixed template that never appears in training. Images are zero-padded from 100x76 to 112x80.
-- MNIST and QuickDraw have no masks, so foregrounds thresholded at intensity 0.5 serve as segmentations.
-- Our timings were measured on an NVIDIA GeForce RTX 3090 and 4 threads of an AMD EPYC 7302; other hardware gives different times but the same accuracy.
+## Training and model selection
+
+`job.slurm` is the original full pipeline. From the repository root, run `cd code` and submit `sbatch -A YOUR_ALLOCATION job.slurm` if you want to retrain. For MRI training, also place `brain_train_image_final.npy` in the MRI directory. This training job creates `code/runs/` and replaces prior outputs in that location. The checkpoints and report in the repository root are the reference artifacts for inference.
+
+To rerun model selection on a copy of a run, pass the copied `sel_brain/` or `sel_mnist/` directory to `select_variant.py`. This command updates its `winner.txt` and appends the validation table to the working directory's `runs/output.txt`. Model selection uses saved validation scores and is separate from test evaluation.

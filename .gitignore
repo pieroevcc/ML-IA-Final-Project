@@ -1,1 +1,6 @@
 __pycache__/
+/.venv/
+/BrainMRI-Classification-Registration/
+/Registration-GoogleDraw+MNIST/
+/inference-results/
+/code/inference-results/
