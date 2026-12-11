@@ -1,6 +1,6 @@
 # Fourier-Net+ for 2D image registration
 
-[Final report (PDF)](Image_Analysis_Final_Report.pdf) · [LaTeX source](Image_Analysis_Final_Report.tex) · [Report figures](figures/) · [Training and evaluation code](code/)
+[Final report (PDF)](Image_Analysis_Final_Report.pdf) · [Report figures](figures/) · [Training and evaluation code](code/)
 
 The report uses the team's primary RTX 3090 run on Rivanna. The [evaluation tables](runs/output.txt), per-pair scores, and selected checkpoints are in [runs](runs/).
 
@@ -93,13 +93,3 @@ Expect 40 MRI pairs, 114 MNIST pairs, and 500 QuickDraw pairs, with mean Dice cl
 ## Canvas submission
 
 The repository ZIP includes the compiled report, runnable code, primary checkpoints, and result figures. Download the ZIP from [GitHub](https://github.com/pieroevcc/ML-IA-Final-Project/archive/refs/heads/main.zip). The testing data come from the original course ZIPs and can be installed using the layout above. See [Rivanna testing](code/README.md#run-inference-on-rivanna) for the Slurm commands.
-
-
-## Build the report
-
-Run these commands from the repository root with pdfLaTeX installed. The eight PNGs in the figures directory are the only external inputs.
-
-```sh
-pdflatex -halt-on-error Image_Analysis_Final_Report.tex
-pdflatex -halt-on-error Image_Analysis_Final_Report.tex
-```
