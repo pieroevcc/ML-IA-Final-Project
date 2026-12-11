@@ -49,6 +49,7 @@ python evaluate.py --ckpt runs/sel_brain/cascades4/best.pt --dataset brain
 python evaluate.py --ckpt runs/sel_mnist/cascades4/best.pt --dataset mnist
 python evaluate.py --ckpt runs/sel_mnist/cascades4/best.pt --dataset quickdraw
 ```
+Each command prints the path of its 4 example figures and, on a machine with a screen, opens them in the default image viewer. Inside a Slurm job they are only saved.
 
 ## Rerun the model selection
 The 4 trained variants per task are in `runs/sel_brain/` and `runs/sel_mnist/`, and each checkpoint stores its validation scores, so selection needs no retraining or training data. From `code/`:

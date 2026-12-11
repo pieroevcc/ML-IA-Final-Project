@@ -7,6 +7,8 @@
 import argparse
 import csv
 import os
+import subprocess
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -106,6 +108,18 @@ def grid_plot(ax, flow, step=4):
     ax.set_aspect("equal")
 
 
+# Open a saved figure in the system image viewer
+def show(path):
+    if os.environ.get("SLURM_JOB_ID"):
+        return
+    if sys.platform == "win32":
+        os.startfile(os.path.abspath(path))
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", path])
+    elif os.environ.get("DISPLAY"):
+        subprocess.Popen(["xdg-open", path])
+
+
 nlab = max(int(segs.max()), 1)
 for n, (i, j, wimg, flow, jd, wseg) in enumerate(keep):
     # row 1: fixed, moving, warped, deformation grid | row 2: fixed seg, moving seg, warped seg, Jacobian map
@@ -129,6 +143,9 @@ for n, (i, j, wimg, flow, jd, wseg) in enumerate(keep):
         x.set_yticks([])
     fig.suptitle(f"{a.dataset}: {names[i]} -> {names[j]}")
     fig.tight_layout()
-    fig.savefig(os.path.join(out, f"example_{n + 1}.png"), dpi=150)
+    path = os.path.join(out, f"example_{n + 1}.png")
+    fig.savefig(path, dpi=150)
     plt.close(fig)
+    print("figure ->", path)
+    show(path)
 print("saved ->", out)
